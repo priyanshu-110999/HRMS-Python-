@@ -1,0 +1,39 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<div class="text-muted small mb-3">HRMS &rsaquo; Attendance &rsaquo; <strong class="text-dark">Monthly Summary</strong></div>
+<div class="card border-0 shadow-sm p-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h6 class="fw-bold mb-0">Monthly Attendance Summary</h6>
+            <small class="text-muted">Period: {{ period_start|date:"d M Y" }} &ndash; {{ period_end|date:"d M Y" }} | Working Days: {{ working_days }}</small>
+        </div>
+        <form method="get"><input type="text" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Employee name..."></form>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle small mb-0">
+            <thead class="table-light">
+                <tr><th>Employee</th><th>Employee ID</th><th>Department</th><th>Present</th><th>Absent</th><th>Paid Leave</th><th>Unpaid Leave</th><th>Working Days</th><th>Week Off</th><th>Holiday</th></tr>
+            </thead>
+            <tbody>
+                {% for row in rows %}
+                <tr>
+                    <td class="fw-semibold">{{ row.employee.full_name }}</td>
+                    <td>{{ row.employee.employee_id }}</td>
+                    <td>{{ row.dept }}</td>
+                    <td class="text-success fw-bold">{{ row.present }}</td>
+                    <td class="text-danger fw-bold">{{ row.absent }}</td>
+                    <td>{{ row.paid_leave }}</td>
+                    <td>{{ row.unpaid_leave }}</td>
+                    <td>{{ row.working_days }}</td>
+                    <td>{{ row.week_offs }}</td>
+                    <td>{{ row.holidays }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="10" class="text-center text-muted py-4">No employee records found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+

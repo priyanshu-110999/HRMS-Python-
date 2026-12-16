@@ -1,0 +1,80 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<div class="text-muted small mb-3">HRMS &rsaquo; Attendance &rsaquo; <strong class="text-dark">Time Policies</strong></div>
+
+<div class="card border-0 shadow-sm p-3">
+    <div class="d-flex gap-2 pb-3 mb-3 border-bottom">
+        <a href="?tab=grace" class="btn btn-sm {% if tab == 'grace' %}btn-light text-danger fw-bold border{% else %}text-muted{% endif %}">Grace Time</a>
+        <a href="?tab=condition" class="btn btn-sm {% if tab == 'condition' %}btn-light text-danger fw-bold border{% else %}text-muted{% endif %}">Validation Condition</a>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h6 class="fw-bold mb-0">{% if tab == 'grace' %}Grace Time{% else %}Validation Condition{% endif %}</h6>
+            <small class="text-muted">{% if tab == 'grace' %}Set the buffer time allowed before check-in or after check-out is marked late or early.{% else %}Define minimum work hours and overtime thresholds for auto-validation.{% endif %}</small>
+        </div>
+        <button class="btn btn-sm btn-sigma px-3" data-bs-toggle="modal" data-bs-target="#policyModal"><i class="bi bi-plus-lg me-1"></i> Create</button>
+    </div>
+
+    {% if tab == 'grace' %}
+    <table class="table table-hover align-middle small mb-0">
+        <thead class="table-light"><tr><th>Allowed Time</th><th>Apply on Clock-In</th><th>Apply on Clock-Out</th><th>Default</th><th class="text-end">Action</th></tr></thead>
+        <tbody>
+            {% for g in grace_times %}
+            <tr>
+                <td class="fw-semibold">{{ g.allowed_time_minutes }} mins</td>
+                <td>{% if g.apply_clock_in %}Yes{% else %}No{% endif %}</td>
+                <td>{% if g.apply_clock_out %}Yes{% else %}No{% endif %}</td>
+                <td>{% if g.is_default %}Yes{% else %}No{% endif %}</td>
+                <td class="text-end"><form method="post" class="d-inline">{% csrf_token %}<input type="hidden" name="action" value="delete_grace"><input type="hidden" name="pk" value="{{ g.pk }}"><button class="btn btn-sm btn-danger py-0 px-2"><i class="bi bi-trash"></i></button></form></td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="text-center text-muted py-4">No records available at the moment.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <table class="table table-hover align-middle small mb-0">
+        <thead class="table-light"><tr><th>Validation Work Hours</th><th>Minimum Overtime (Mins)</th><th>Overtime Cutoff (Hours)</th><th class="text-end">Action</th></tr></thead>
+        <tbody>
+            {% for c in conditions %}
+            <tr>
+                <td class="fw-semibold">{{ c.validation_at_work_hours }} hrs</td>
+                <td>{{ c.minimum_overtime_minutes }} mins</td>
+                <td>{{ c.overtime_cutoff_hours }} hrs</td>
+                <td class="text-end"><form method="post" class="d-inline">{% csrf_token %}<input type="hidden" name="action" value="delete_condition"><input type="hidden" name="pk" value="{{ c.pk }}"><button class="btn btn-sm btn-danger py-0 px-2"><i class="bi bi-trash"></i></button></form></td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" class="text-center text-muted py-4">No records available at the moment.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+</div>
+
+<div class="modal fade" id="policyModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form method="post" class="modal-content">
+            {% csrf_token %}
+            <div class="modal-header"><h6 class="modal-title fw-bold">{% if tab == 'grace' %}Add Grace Time{% else %}Add Validation Condition{% endif %}</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                {% if tab == 'grace' %}
+                <input type="hidden" name="action" value="create_grace">
+                <div class="mb-2"><label class="form-label small">Allowed Grace Time (Minutes)</label><input type="number" name="allowed_time_minutes" value="15" class="form-control" required></div>
+                <div class="d-flex gap-3 mt-2 small">
+                    <label><input type="checkbox" name="apply_clock_in" checked> Clock-In</label>
+                    <label><input type="checkbox" name="apply_clock_out"> Clock-Out</label>
+                    <label><input type="checkbox" name="is_default" checked> Default</label>
+                </div>
+                {% else %}
+                <input type="hidden" name="action" value="create_condition">
+                <div class="mb-2"><label class="form-label small">Minimum Work Hours</label><input type="number" step="0.5" name="validation_at_work_hours" value="8.0" class="form-control" required></div>
+                <div class="mb-2"><label class="form-label small">Minimum Overtime (Minutes)</label><input type="number" name="minimum_overtime_minutes" value="30" class="form-control" required></div>
+                <div class="mb-2"><label class="form-label small">Overtime Cutoff (Hours)</label><input type="number" step="0.5" name="overtime_cutoff_hours" value="4.0" class="form-control" required></div>
+                {% endif %}
+            </div>
+            <div class="modal-footer"><button type="submit" class="btn btn-sigma btn-sm">Save</button></div>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,29 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="text-muted small">HRMS &rsaquo; Recruitment &rsaquo; <strong class="text-dark">Open Recruitments</strong></div>
+    <a href="{% url 'recruitment:jobs' %}" class="btn btn-sm btn-sigma px-3"><i class="bi bi-gear me-1"></i> Manage Job Openings</a>
+</div>
+<div class="row g-3">
+    {% for j in jobs %}
+    <div class="col-md-4">
+        <div class="widget-card d-flex flex-column justify-content-between">
+            <div>
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <h6 class="fw-bold mb-0">{{ j.title }}</h6>
+                    <span class="badge bg-success-subtle text-success">Open</span>
+                </div>
+                <div class="text-muted small mb-2">{{ j.department.name|default:"General" }} &bull; {{ j.vacancy }} Vacancy</div>
+                <p class="text-muted small">{{ j.description|default:"No description provided."|truncatewords:20 }}</p>
+            </div>
+            <div class="d-flex justify-content-between align-items-center pt-2 border-top small">
+                <span><strong>{{ j.total_applicants }}</strong> Applicants &bull; <strong class="text-success">{{ j.hired_total }}</strong> Hired</span>
+                <a href="{% url 'recruitment:pipeline' %}?recruitment={{ j.id }}" class="text-danger fw-semibold text-decoration-none">Pipeline &rarr;</a>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12 text-center text-muted py-5">No open recruitments right now.</div>
+    {% endfor %}
+</div>
+{% endblock %}

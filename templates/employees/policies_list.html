@@ -1,0 +1,33 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="fw-bold m-0">Company Policies</h4>
+    <a href="{% url 'employees:list' %}" class="btn btn-sm btn-outline-secondary">Back to Employees</a>
+</div>
+<div class="row g-3">
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm p-3">
+            <h6 class="fw-bold">Publish New Policy</h6>
+            <form method="post" enctype="multipart/form-data">{% csrf_token %}{{ form.as_p }}<button class="btn btn-sm btn-sigma">Publish Policy</button></form>
+        </div>
+    </div>
+    <div class="col-md-8">
+        <div class="row g-3">
+            {% for p in policies %}
+            <div class="col-md-6">
+                <div class="card border-0 shadow-sm p-3 h-100">
+                    <h6 class="fw-bold text-danger">{{ p.title }}</h6>
+                    <p class="small text-muted mb-2">{{ p.body|truncatechars:140 }}</p>
+                    <div class="mt-auto d-flex justify-content-between align-items-center">
+                        <span class="badge bg-light text-dark border">{% if p.is_visible_to_all %}All Employees{% else %}Department Specific{% endif %}</span>
+                        {% if p.attachment %}<a href="{{ p.attachment.url }}" target="_blank" class="btn btn-sm btn-outline-secondary">Attachment</a>{% endif %}
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <div class="col-12"><div class="card border-0 shadow-sm p-4 text-center text-muted">No company policies published yet.</div></div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

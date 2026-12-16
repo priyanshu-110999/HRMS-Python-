@@ -1,0 +1,186 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<div class="text-muted small mb-2">HRMS &rsaquo; <strong class="text-dark">Recruitment</strong></div>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h4 class="fw-bold mb-1">Recruitment Dashboard</h4>
+        <div class="text-muted small">{{ today|date:"l, F j, Y" }}</div>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'recruitment:jobs' %}" class="btn btn-sm btn-outline-secondary px-3"><i class="bi bi-briefcase me-1"></i> Open Jobs</a>
+        <a href="{% url 'recruitment:pipeline' %}" class="btn btn-sm btn-sigma px-3"><i class="bi bi-kanban me-1"></i> Open Pipeline</a>
+    </div>
+</div>
+
+<!-- 5 Uniform KPI Cards -->
+<div class="row g-3 mb-4 row-cols-2 row-cols-md-5">
+    <div class="col"><div class="kpi-card"><div class="kpi-icon mb-3" style="background:#fee2e2;color:#a62328;"><i class="bi bi-briefcase"></i></div><div class="text-muted fw-semibold" style="font-size:0.7rem;">OPEN VACANCIES</div><h3 class="fw-bold my-1">{{ total_vacancies }}</h3><small class="text-muted">{{ open_jobs_count }} Active Jobs</small></div></div>
+    <div class="col"><div class="kpi-card"><div class="kpi-icon mb-3" style="background:#e0f2fe;color:#0284c7;"><i class="bi bi-people"></i></div><div class="text-muted fw-semibold" style="font-size:0.7rem;">TOTAL CANDIDATES</div><h3 class="fw-bold my-1">{{ total_candidates }}</h3></div></div>
+    <div class="col"><div class="kpi-card"><div class="kpi-icon mb-3" style="background:#fef9c3;color:#ca8a04;"><i class="bi bi-calendar-event"></i></div><div class="text-muted fw-semibold" style="font-size:0.7rem;">UPCOMING INTERVIEWS</div><h3 class="fw-bold my-1">{{ upcoming_interviews|length }}</h3></div></div>
+    <div class="col"><div class="kpi-card"><div class="kpi-icon mb-3" style="background:#dcfce7;color:#16a34a;"><i class="bi bi-person-check"></i></div><div class="text-muted fw-semibold" style="font-size:0.7rem;">HIRED</div><h3 class="fw-bold my-1">{{ hired_count }}</h3></div></div>
+    <div class="col"><div class="kpi-card"><div class="kpi-icon mb-3" style="background:#f3e8ff;color:#7e22ce;"><i class="bi bi-graph-up-arrow"></i></div><div class="text-muted fw-semibold" style="font-size:0.7rem;">CONVERSION RATE</div><h3 class="fw-bold my-1">{{ conversion_rate }}%</h3></div></div>
+</div>
+
+<!-- Row 1: Pipeline Stages + Upcoming Interviews -->
+<div class="row g-3 mb-3">
+    <div class="col-lg-8">
+        <div class="widget-card" style="border-top: 3px solid #a62328;">
+            <h6 class="fw-bold mb-0">Candidates by Pipeline Stage</h6>
+            <small class="text-muted">Distribution across active hiring stages</small>
+            <div class="mt-3" style="height: 240px;"><canvas id="stageChart"></canvas></div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="widget-card">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold m-0">Upcoming Interviews</h6>
+                <a href="{% url 'recruitment:interviews' %}" class="small text-danger text-decoration-none fw-semibold">View all</a>
+            </div>
+            {% for iv in upcoming_interviews %}
+            <div class="d-flex justify-content-between align-items-center py-2 border-bottom small">
+                <div><div class="fw-semibold">{{ iv.candidate.name }}</div><small class="text-muted">{{ iv.candidate.recruitment.title }}</small></div>
+                <div class="text-end"><div class="fw-semibold">{{ iv.interview_date }}</div><small class="text-muted">{{ iv.interview_time|time:"H:i" }}</small></div>
+            </div>
+            {% empty %}
+            <p class="text-muted small text-center py-4">No upcoming interviews scheduled.</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Row 2: Vacancy vs Hired + Monthly Joinings -->
+<div class="row g-3 mb-3">
+    <div class="col-lg-6">
+        <div class="widget-card" style="border-top: 3px solid #f7941d;">
+            <h6 class="fw-bold mb-0">Vacancy vs Hired</h6>
+            <small class="text-muted">Open positions compared against filled hires</small>
+            <div class="mt-3" style="height: 230px;">
+                {% if vh_labels_json != "[]" %}<canvas id="vhChart"></canvas>{% else %}<p class="text-muted small text-center pt-5">No open jobs yet.</p>{% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="widget-card" style="border-top: 3px solid #10b981;">
+            <h6 class="fw-bold mb-0">Monthly Joinings</h6>
+            <small class="text-muted">Hired candidates over the last 6 months</small>
+            <div class="mt-3" style="height: 230px;"><canvas id="joinChart"></canvas></div>
+        </div>
+    </div>
+</div>
+
+<!-- Row 3: Source of Hire + Openings by Department + Rejection Reasons -->
+<div class="row g-3 mb-3">
+    <div class="col-lg-4">
+        <div class="widget-card">
+            <h6 class="fw-bold mb-0">Source of Candidates</h6>
+            <small class="text-muted">Applications by channel</small>
+            <div class="mt-3" style="height: 210px;">
+                {% if src_labels_json != "[]" %}<canvas id="srcChart"></canvas>{% else %}<p class="text-muted small text-center pt-5">No candidate source data yet.</p>{% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="widget-card">
+            <h6 class="fw-bold mb-0">Openings by Department</h6>
+            <small class="text-muted">Active vacancies per department</small>
+            <div class="mt-3" style="height: 210px;">
+                {% if dept_labels_json != "[]" %}<canvas id="deptChart"></canvas>{% else %}<p class="text-muted small text-center pt-5">No department vacancies yet.</p>{% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="widget-card">
+            <h6 class="fw-bold mb-0">Rejection Reasons</h6>
+            <small class="text-muted">Top reasons for rejected candidates</small>
+            <div class="mt-3" style="height: 210px;">
+                {% if rej_labels_json != "[]" %}<canvas id="rejChart"></canvas>{% else %}<p class="text-muted small text-center pt-5">No rejected candidates recorded.</p>{% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Row 4: Talent Pool + Hiring Managers -->
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="widget-card">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold m-0">Talent Pool (Skill Zones)</h6>
+                <a href="{% url 'recruitment:skill_zone' %}" class="small text-danger text-decoration-none fw-semibold">Manage</a>
+            </div>
+            {% for tp in talent_pools %}
+            <div class="d-flex justify-content-between align-items-center py-2 border-bottom small">
+                <span class="fw-semibold">{{ tp.title }}</span>
+                <span class="badge bg-light text-dark border">{{ tp.cand_count }} candidates</span>
+            </div>
+            {% empty %}
+            <p class="text-muted small text-center py-3">No talent pools created yet.</p>
+            {% endfor %}
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="widget-card">
+            <h6 class="fw-bold mb-3">Active Hiring Managers</h6>
+            {% for mgr in hiring_managers %}
+            <div class="d-flex justify-content-between align-items-center py-2 border-bottom small">
+                <span class="fw-semibold">{{ mgr.full_name }}</span>
+                <span class="badge bg-danger-subtle text-danger">{{ mgr.open_count }} open job(s)</span>
+            </div>
+            {% empty %}
+            <p class="text-muted small text-center py-3">No hiring managers assigned yet.</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<script>
+new Chart(document.getElementById('stageChart'), {
+    type: 'bar',
+    data: { labels: {{ stage_labels_json|safe }}, datasets: [{ label: 'Candidates', data: {{ stage_vals_json|safe }}, backgroundColor: '#d44d23', borderRadius: 6 }] },
+    options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+});
+
+{% if vh_labels_json != "[]" %}
+new Chart(document.getElementById('vhChart'), {
+    type: 'bar',
+    data: {
+        labels: {{ vh_labels_json|safe }},
+        datasets: [
+            { label: 'Vacancies', data: {{ vh_vacancies_json|safe }}, backgroundColor: '#f7941d', borderRadius: 4 },
+            { label: 'Hired', data: {{ vh_hired_json|safe }}, backgroundColor: '#16a34a', borderRadius: 4 }
+        ]
+    },
+    options: { maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+});
+{% endif %}
+
+new Chart(document.getElementById('joinChart'), {
+    type: 'line',
+    data: { labels: {{ join_labels_json|safe }}, datasets: [{ label: 'Hired', data: {{ join_vals_json|safe }}, borderColor: '#16a34a', backgroundColor: 'rgba(22,163,74,0.1)', fill: true, tension: 0.3 }] },
+    options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+});
+
+{% if src_labels_json != "[]" %}
+new Chart(document.getElementById('srcChart'), {
+    type: 'doughnut',
+    data: { labels: {{ src_labels_json|safe }}, datasets: [{ data: {{ src_vals_json|safe }}, backgroundColor: ['#a62328', '#f7941d', '#3b82f6', '#10b981', '#8b5cf6'] }] },
+    options: { cutout: '62%', maintainAspectRatio: false }
+});
+{% endif %}
+
+{% if dept_labels_json != "[]" %}
+new Chart(document.getElementById('deptChart'), {
+    type: 'doughnut',
+    data: { labels: {{ dept_labels_json|safe }}, datasets: [{ data: {{ dept_vals_json|safe }}, backgroundColor: ['#3b82f6', '#f7941d', '#10b981', '#a62328', '#6366f1'] }] },
+    options: { cutout: '62%', maintainAspectRatio: false }
+});
+{% endif %}
+
+{% if rej_labels_json != "[]" %}
+new Chart(document.getElementById('rejChart'), {
+    type: 'bar',
+    data: { labels: {{ rej_labels_json|safe }}, datasets: [{ label: 'Count', data: {{ rej_vals_json|safe }}, backgroundColor: '#ef4444', borderRadius: 4 }] },
+    options: { indexAxis: 'y', maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+});
+{% endif %}
+</script>
+{% endblock %}

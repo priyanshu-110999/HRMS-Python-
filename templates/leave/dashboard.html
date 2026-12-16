@@ -1,0 +1,173 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="fw-bold mb-1">Leave Dashboard</h4>
+        <div class="text-muted small">{{ today|date:"l, F j, Y" }}</div>
+    </div>
+    {% if current_employee %}
+    <button class="btn btn-sm btn-sigma px-3" data-bs-toggle="modal" data-bs-target="#quickLeaveModal">
+        <i class="bi bi-plus-lg me-1"></i> Apply Leave
+    </button>
+    {% endif %}
+</div>
+
+<!-- My Leaves & Balances (Visible to All Roles) -->
+<div class="widget-card mb-4" style="border-top: 3px solid #e5533d;">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h6 class="fw-bold mb-0">My Leaves &amp; Balances ({{ today.year }})</h6>
+            <small class="text-muted">Your available leave quota and recent requests.</small>
+        </div>
+        <a href="{% url 'leave:my_requests' %}" class="small text-danger text-decoration-none fw-semibold">View all my requests</a>
+    </div>
+
+    {% if current_employee %}
+    <div class="row g-2 mb-3">
+        {% for bal in my_leave_balances %}
+        <div class="col-6 col-md-4 col-lg">
+            <div class="border rounded-3 p-2 bg-light h-100" style="border-left: 4px solid {{ bal.leave_type.color }} !important;">
+                <div class="small fw-semibold text-truncate">{{ bal.leave_type.name }}</div>
+                <div class="d-flex align-items-baseline justify-content-between mt-1">
+                    <span class="fs-5 fw-bold text-dark">{{ bal.available_days }}</span>
+                    <small class="text-muted" style="font-size: 0.72rem;">/ {{ bal.total_days }} days</small>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12 text-muted small">No leave types configured yet.</div>
+        {% endfor %}
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle small mb-0">
+            <thead class="table-light">
+                <tr><th>Leave Type</th><th>Start Date</th><th>End Date</th><th>Days</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+                {% for lr in my_recent_leaves %}
+                <tr>
+                    <td><span class="badge" style="background:{{ lr.leave_type.color }};">{{ lr.leave_type.name }}</span></td>
+                    <td>{{ lr.start_date }}</td>
+                    <td>{{ lr.end_date }}</td>
+                    <td>{{ lr.requested_days }}</td>
+                    <td>
+                        <span class="badge {% if lr.status == 'APPROVED' %}bg-success{% elif lr.status == 'REJECTED' or lr.status == 'CANCELED' %}bg-danger{% else %}bg-warning text-dark{% endif %}">
+                            {{ lr.get_status_display }}
+                        </span>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5" class="text-center text-muted py-3">You have not applied for any leaves yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="text-muted small">Link an Employee profile to your user account to view your personal leave balances and apply for leave.</div>
+    {% endif %}
+</div>
+
+{% if is_admin_or_manager %}
+<!-- Admin / Manager Team Overview -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3"><div class="kpi-card"><div class="kpi-icon mb-3" style="background:#fee2e2;color:#ef4444;"><i class="bi bi-calendar-x"></i></div><div class="text-muted fw-semibold" style="font-size:0.72rem;">ON LEAVE TODAY</div><h3 class="fw-bold my-1">{{ on_leave_today.count }}</h3></div></div>
+    <div class="col-md-3"><div class="kpi-card"><div class="kpi-icon mb-3" style="background:#fef9c3;color:#ca8a04;"><i class="bi bi-hourglass-split"></i></div><div class="text-muted fw-semibold" style="font-size:0.72rem;">PENDING REQUESTS</div><h3 class="fw-bold my-1">{{ pending_count }}</h3></div></div>
+    <div class="col-md-3"><div class="kpi-card"><div class="kpi-icon mb-3" style="background:#dcfce7;color:#16a34a;"><i class="bi bi-check2-circle"></i></div><div class="text-muted fw-semibold" style="font-size:0.72rem;">APPROVED THIS MONTH</div><h3 class="fw-bold my-1">{{ approved_this_month }}</h3></div></div>
+    <div class="col-md-3"><div class="kpi-card"><div class="kpi-icon mb-3" style="background:#e0e7ff;color:#4338ca;"><i class="bi bi-tags"></i></div><div class="text-muted fw-semibold" style="font-size:0.72rem;">LEAVE TYPES</div><h3 class="fw-bold my-1">{{ leave_types_count }}</h3></div></div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="widget-card">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold m-0">Pending Leave Approvals</h6>
+                <a href="{% url 'leave:requests' %}?status=REQUESTED" class="small text-danger text-decoration-none fw-semibold">View all</a>
+            </div>
+            <table class="table table-hover align-middle small mb-0">
+                <thead class="table-light"><tr><th>Employee</th><th>Type</th><th>Dates</th><th>Days</th><th>Action</th></tr></thead>
+                <tbody>
+                    {% for r in pending_list %}
+                    <tr>
+                        <td class="fw-semibold">{{ r.employee.full_name }}</td>
+                        <td><span class="badge" style="background:{{ r.leave_type.color }};">{{ r.leave_type.name }}</span></td>
+                        <td>{{ r.start_date }} &rarr; {{ r.end_date }}</td>
+                        <td>{{ r.requested_days }}</td>
+                        <td>
+                            <form method="post" action="{% url 'leave:requests' %}" class="d-inline">{% csrf_token %}<input type="hidden" name="pk" value="{{ r.pk }}">
+                                <button name="action" value="APPROVED" class="btn btn-sm btn-success py-0 px-2"><i class="bi bi-check"></i></button>
+                                <button name="action" value="REJECTED" class="btn btn-sm btn-danger py-0 px-2"><i class="bi bi-x"></i></button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="5" class="text-center text-muted py-4">No pending leave requests.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="widget-card" style="border-top:3px solid #e5533d;">
+            <h6 class="fw-bold mb-1">Approved Leaves by Type</h6>
+            <div class="mt-3 d-flex align-items-center justify-content-center" style="height:220px;">
+                {% if chart_labels_json != "[]" %}<canvas id="leavePieChart"></canvas>{% else %}<p class="text-muted small">No approved leaves yet.</p>{% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+{% if chart_labels_json != "[]" %}
+new Chart(document.getElementById('leavePieChart'), {
+    type: 'doughnut',
+    data: { labels: {{ chart_labels_json|safe }}, datasets: [{ data: {{ chart_values_json|safe }}, backgroundColor: {{ chart_colors_json|safe }} }] },
+    options: { cutout: '65%', maintainAspectRatio: false }
+});
+{% endif %}
+</script>
+{% endif %}
+
+<!-- Apply Leave Modal -->
+<div class="modal fade" id="quickLeaveModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form method="post" action="{% url 'leave:dashboard' %}" class="modal-content">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="quick_apply_leave">
+            <div class="modal-header">
+                <h6 class="modal-title fw-bold">Apply for Leave</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-2">
+                    <label class="form-label small">Leave Type</label>
+                    <select name="leave_type" class="form-select" required>
+                        {% for lt in active_leave_types %}
+                        <option value="{{ lt.id }}">{{ lt.name }} ({{ lt.get_payment_type_display }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6"><label class="form-label small">Start Date</label><input type="date" name="start_date" class="form-control" required></div>
+                    <div class="col-6"><label class="form-label small">End Date</label><input type="date" name="end_date" class="form-control" required></div>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small">Day Breakdown</label>
+                    <select name="breakdown" class="form-select">
+                        <option value="FULL">Full Day</option>
+                        <option value="FIRST_HALF">First Half (0.5)</option>
+                        <option value="SECOND_HALF">Second Half (0.5)</option>
+                    </select>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small">Reason</label>
+                    <textarea name="description" class="form-control" rows="2" placeholder="Optional reason"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="submit" class="btn btn-sigma btn-sm px-3">Submit Request</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

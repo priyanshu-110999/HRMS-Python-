@@ -1,0 +1,51 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="text-muted small">HRMS &rsaquo; Leave &rsaquo; <strong class="text-dark">Leave Allocation Request</strong></div>
+    <button class="btn btn-sm btn-sigma px-3" data-bs-toggle="modal" data-bs-target="#allocReqModal"><i class="bi bi-plus-lg me-1"></i> Request Allocation</button>
+</div>
+<div class="card border-0 shadow-sm p-3">
+    <table class="table table-hover align-middle small">
+        <thead class="table-light"><tr><th>Employee</th><th>Leave Type</th><th>Requested Days</th><th>Reason</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>
+            {% for r in requests %}
+            <tr>
+                <td class="fw-semibold">{{ r.employee.full_name }}</td>
+                <td><span class="badge" style="background:{{ r.leave_type.color }};">{{ r.leave_type.name }}</span></td>
+                <td>+{{ r.requested_days }}</td>
+                <td>{{ r.description|default:"—" }}</td>
+                <td><span class="badge {% if r.status == 'APPROVED' %}bg-success{% elif r.status == 'REJECTED' %}bg-danger{% else %}bg-warning text-dark{% endif %}">{{ r.get_status_display }}</span></td>
+                <td>
+                    {% if is_admin_or_manager and r.status == 'REQUESTED' %}
+                    <form method="post" class="d-inline">{% csrf_token %}<input type="hidden" name="pk" value="{{ r.pk }}">
+                        <button name="action" value="APPROVED" class="btn btn-sm btn-success py-0 px-2"><i class="bi bi-check"></i></button>
+                        <button name="action" value="REJECTED" class="btn btn-sm btn-danger py-0 px-2"><i class="bi bi-x"></i></button>
+                    </form>
+                    {% endif %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="6" class="text-center text-muted py-4">No leave allocation requests yet.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="modal fade" id="allocReqModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form method="post" class="modal-content">
+            {% csrf_token %}<input type="hidden" name="action" value="create">
+            <div class="modal-header"><h6 class="modal-title fw-bold">Request Leave Allocation</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                {% if is_admin_or_manager %}
+                <div class="mb-2"><label class="form-label small">Employee</label><select name="employee" class="form-select">{% for e in employees %}<option value="{{ e.id }}">{{ e.full_name }}</option>{% endfor %}</select></div>
+                {% endif %}
+                <div class="mb-2"><label class="form-label small">Leave Type</label><select name="leave_type" class="form-select">{% for lt in leave_types %}<option value="{{ lt.id }}">{{ lt.name }}</option>{% endfor %}</select></div>
+                <div class="mb-2"><label class="form-label small">Requested Days</label><input type="number" step="0.5" name="requested_days" value="2" class="form-control" required></div>
+                <div class="mb-2"><label class="form-label small">Reason</label><textarea name="description" class="form-control" rows="2"></textarea></div>
+            </div>
+            <div class="modal-footer"><button type="submit" class="btn btn-sigma btn-sm">Submit</button></div>
+        </form>
+    </div>
+</div>
+{% endblock %}

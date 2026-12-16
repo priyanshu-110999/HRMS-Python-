@@ -1,0 +1,49 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="text-muted small">HRMS &rsaquo; Leave &rsaquo; <strong class="text-dark">Restricted Leave Periods</strong></div>
+    {% if is_admin %}<button class="btn btn-sm btn-sigma px-3" data-bs-toggle="modal" data-bs-target="#restModal"><i class="bi bi-plus-lg me-1"></i> Create</button>{% endif %}
+</div>
+<div class="card border-0 shadow-sm p-3">
+    <table class="table table-hover align-middle small">
+        <thead class="table-light"><tr><th>Title</th><th>Start Date</th><th>End Date</th><th>Department</th><th>Description</th>{% if is_admin %}<th>Action</th>{% endif %}</tr></thead>
+        <tbody>
+            {% for p in periods %}
+            <tr>
+                <td class="fw-semibold">{{ p.title }}</td>
+                <td>{{ p.start_date }}</td>
+                <td>{{ p.end_date }}</td>
+                <td>{{ p.department.name|default:"All Departments" }}</td>
+                <td>{{ p.description|default:"—" }}</td>
+                {% if is_admin %}
+                <td><form method="post">{% csrf_token %}<input type="hidden" name="action" value="delete"><input type="hidden" name="pk" value="{{ p.pk }}"><button class="btn btn-sm btn-danger py-0 px-2"><i class="bi bi-trash"></i></button></form></td>
+                {% endif %}
+            </tr>
+            {% empty %}
+            <tr><td colspan="6" class="text-center text-muted py-4">No restricted leave periods configured.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% if is_admin %}
+<div class="modal fade" id="restModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form method="post" class="modal-content">
+            {% csrf_token %}<input type="hidden" name="action" value="create">
+            <div class="modal-header"><h6 class="modal-title fw-bold">Add Restricted Leave Period</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <div class="mb-2"><label class="form-label small">Title</label><input type="text" name="title" class="form-control" placeholder="e.g. Quarter-End Freeze" required></div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6"><label class="form-label small">Start Date</label><input type="date" name="start_date" class="form-control" required></div>
+                    <div class="col-6"><label class="form-label small">End Date</label><input type="date" name="end_date" class="form-control" required></div>
+                </div>
+                <div class="mb-2"><label class="form-label small">Department (Optional)</label><select name="department" class="form-select"><option value="">All Departments</option>{% for d in departments %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select></div>
+                <div class="mb-2"><label class="form-label small">Description</label><textarea name="description" class="form-control" rows="2"></textarea></div>
+            </div>
+            <div class="modal-footer"><button type="submit" class="btn btn-sigma btn-sm">Save</button></div>
+        </form>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

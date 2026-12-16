@@ -1,0 +1,46 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="text-muted small">HRMS &rsaquo; Leave &rsaquo; <strong class="text-dark">Leave Balances</strong></div>
+    {% if is_admin_or_manager %}<button class="btn btn-sm btn-sigma px-3" data-bs-toggle="modal" data-bs-target="#allocModal"><i class="bi bi-plus-lg me-1"></i> Allocate Leave</button>{% endif %}
+</div>
+<div class="card border-0 shadow-sm p-3">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle small mb-0">
+            <thead class="table-light"><tr><th>Employee</th><th>Leave Type</th><th>Year</th><th>Total Allocated</th><th>Used</th><th>Available Balance</th></tr></thead>
+            <tbody>
+                {% for a in allocations %}
+                <tr>
+                    <td class="fw-semibold">{{ a.employee.full_name }}</td>
+                    <td><span class="badge" style="background:{{ a.leave_type.color }};">{{ a.leave_type.name }}</span></td>
+                    <td>{{ a.year }}</td>
+                    <td>{{ a.total_days }}</td>
+                    <td>{{ a.used_days }}</td>
+                    <td class="fw-bold text-success">{{ a.available_days }} days</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="text-center text-muted py-4">No leave balances allocated yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% if is_admin_or_manager %}
+<div class="modal fade" id="allocModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form method="post" class="modal-content">
+            {% csrf_token %}
+            <div class="modal-header"><h6 class="modal-title fw-bold">Allocate Leave Balance</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <div class="mb-2"><label class="form-label small">Employee</label><select name="employee" class="form-select">{% for e in employees %}<option value="{{ e.id }}">{{ e.full_name }}</option>{% endfor %}</select></div>
+                <div class="mb-2"><label class="form-label small">Leave Type</label><select name="leave_type" class="form-select">{% for lt in leave_types %}<option value="{{ lt.id }}">{{ lt.name }}</option>{% endfor %}</select></div>
+                <div class="mb-2"><label class="form-label small">Total Days</label><input type="number" step="0.5" name="total_days" value="12" class="form-control" required></div>
+                <div class="mb-2"><label class="form-label small">Year</label><input type="number" name="year" value="{{ current_year }}" class="form-control" required></div>
+            </div>
+            <div class="modal-footer"><button type="submit" class="btn btn-sigma btn-sm">Save Allocation</button></div>
+        </form>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

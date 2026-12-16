@@ -1,0 +1,86 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<div class="text-muted small mb-3">HRMS &rsaquo; Attendance &rsaquo; <strong class="text-dark">Attendance Requests</strong></div>
+
+<div class="d-flex gap-2 mb-3">
+    <a href="?tab=requested" class="btn btn-sm px-3 py-2 d-flex align-items-center gap-2 {% if tab == 'requested' %}bg-white border shadow-sm text-danger fw-bold{% else %}text-muted{% endif %}" style="border-radius:10px;">
+        <span class="badge rounded-pill" style="background:#e5533d;">{{ req_count }}</span> Requested Attendances
+    </a>
+    <a href="?tab=all" class="btn btn-sm px-3 py-2 d-flex align-items-center gap-2 {% if tab == 'all' %}bg-white border shadow-sm text-danger fw-bold{% else %}text-muted{% endif %}" style="border-radius:10px;">
+        <span class="badge rounded-pill" style="background:#e5533d;">{{ all_count }}</span> All Attendances
+    </a>
+</div>
+
+<div class="card border-0 shadow-sm p-3">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold m-0">{% if tab == 'requested' %}Requested Attendances{% else %}All Attendances{% endif %}</h6>
+        <button class="btn btn-sm btn-sigma px-3" data-bs-toggle="modal" data-bs-target="#reqModal"><i class="bi bi-plus-lg me-1"></i> Create</button>
+    </div>
+    {% if tab == 'requested' %}
+    <table class="table table-hover align-middle small mb-0">
+        <thead class="table-light"><tr><th>Employee</th><th>Date</th><th>Requested In</th><th>Requested Out</th><th>Reason</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>
+            {% for r in requests %}
+            <tr>
+                <td class="fw-semibold">{{ r.employee.full_name }}</td>
+                <td>{{ r.attendance_date }}</td>
+                <td>{{ r.requested_clock_in }}</td>
+                <td>{{ r.requested_clock_out }}</td>
+                <td>{{ r.reason }}</td>
+                <td><span class="badge {% if r.status == 'APPROVED' %}bg-success{% elif r.status == 'REJECTED' %}bg-danger{% else %}bg-warning text-dark{% endif %}">{{ r.get_status_display }}</span></td>
+                <td>
+                    {% if is_admin_or_manager and r.status == 'PENDING' %}
+                    <form method="post" class="d-inline">{% csrf_token %}<input type="hidden" name="pk" value="{{ r.pk }}">
+                        <button name="action" value="APPROVED" class="btn btn-sm btn-success py-0 px-2"><i class="bi bi-check"></i></button>
+                        <button name="action" value="REJECTED" class="btn btn-sm btn-danger py-0 px-2"><i class="bi bi-x"></i></button>
+                    </form>
+                    {% endif %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="7" class="text-center text-muted py-4">No records available at the moment.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <table class="table table-hover align-middle small mb-0">
+        <thead class="table-light"><tr><th>Employee</th><th>Date</th><th>Check-In</th><th>Check-Out</th><th>Worked</th><th>Status</th></tr></thead>
+        <tbody>
+            {% for r in all_records %}
+            <tr>
+                <td class="fw-semibold">{{ r.employee.full_name }}</td>
+                <td>{{ r.attendance_date }}</td>
+                <td>{{ r.clock_in|date:"H:i:s"|default:"—" }}</td>
+                <td>{{ r.clock_out|date:"H:i:s"|default:"None" }}</td>
+                <td>{{ r.worked_hours }} hrs</td>
+                <td>{% if r.is_validated %}<span class="badge bg-success">Validated</span>{% else %}<span class="badge bg-warning text-dark">Not Validated</span>{% endif %}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="6" class="text-center text-muted py-4">No records available at the moment.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+</div>
+
+<div class="modal fade" id="reqModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form method="post" class="modal-content">
+            {% csrf_token %}<input type="hidden" name="action" value="create">
+            <div class="modal-header"><h6 class="modal-title fw-bold">Attendance Request</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                {% if is_admin_or_manager %}
+                <div class="mb-2"><label class="form-label small">Employee</label><select name="employee" class="form-select">{% for e in employees %}<option value="{{ e.id }}">{{ e.full_name }}</option>{% endfor %}</select></div>
+                {% endif %}
+                <div class="mb-2"><label class="form-label small">Date</label><input type="date" name="attendance_date" class="form-control" required></div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6"><label class="form-label small">Clock In</label><input type="time" name="requested_clock_in" value="09:00" class="form-control" required></div>
+                    <div class="col-6"><label class="form-label small">Clock Out</label><input type="time" name="requested_clock_out" value="18:00" class="form-control" required></div>
+                </div>
+                <div class="mb-2"><label class="form-label small">Reason</label><textarea name="reason" class="form-control" required></textarea></div>
+            </div>
+            <div class="modal-footer"><button type="submit" class="btn btn-sigma btn-sm">Submit</button></div>
+        </form>
+    </div>
+</div>
+{% endblock %}

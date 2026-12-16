@@ -1,0 +1,40 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="fw-bold m-0">Disciplinary Actions</h4>
+    <a href="{% url 'employees:list' %}" class="btn btn-sm btn-outline-secondary">Back to Employees</a>
+</div>
+<div class="row g-3">
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm p-3 mb-3">
+            <h6 class="fw-bold">1. Create Action Type</h6>
+            <form method="post">{% csrf_token %}<input type="hidden" name="form_type" value="action_type">{{ type_form.as_p }}<button class="btn btn-sm btn-dark">Save Action Type</button></form>
+        </div>
+        <div class="card border-0 shadow-sm p-3">
+            <h6 class="fw-bold">2. Take Disciplinary Action</h6>
+            <form method="post" enctype="multipart/form-data">{% csrf_token %}<input type="hidden" name="form_type" value="record">{{ form.as_p }}<button class="btn btn-sm btn-sigma">Submit Action</button></form>
+        </div>
+    </div>
+    <div class="col-md-8">
+        <div class="card border-0 shadow-sm p-3">
+            <h6 class="fw-bold mb-3">Recorded Actions</h6>
+            <table class="table table-hover align-middle small">
+                <thead class="table-light"><tr><th>Employee</th><th>Action</th><th>Date</th><th>Duration</th><th>Description</th></tr></thead>
+                <tbody>
+                    {% for r in records %}
+                    <tr>
+                        <td class="fw-bold">{{ r.employee.full_name }}</td>
+                        <td><span class="badge bg-danger">{{ r.action.title }}</span></td>
+                        <td>{{ r.start_date }}</td>
+                        <td>{{ r.days }} {{ r.unit_in }}</td>
+                        <td>{{ r.description|truncatechars:60 }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="5" class="text-center text-muted py-4">No disciplinary actions recorded.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

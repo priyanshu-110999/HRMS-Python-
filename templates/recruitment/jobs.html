@@ -1,0 +1,52 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="text-muted small">HRMS &rsaquo; Recruitment &rsaquo; <strong class="text-dark">Open Recruitments</strong></div>
+    <button class="btn btn-sm btn-sigma px-3" data-bs-toggle="modal" data-bs-target="#jobModal"><i class="bi bi-plus-lg me-1"></i> Create Job</button>
+</div>
+<div class="card border-0 shadow-sm p-3">
+    <table class="table table-hover align-middle small mb-0">
+        <thead class="table-light"><tr><th>Job Title</th><th>Department</th><th>Vacancies</th><th>Applicants</th><th>Hired</th><th>End Date</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+        <tbody>
+            {% for j in jobs %}
+            <tr>
+                <td class="fw-semibold">{{ j.title }}</td>
+                <td>{{ j.department.name|default:"—" }}</td>
+                <td>{{ j.vacancy }}</td>
+                <td>{{ j.total_applicants }}</td>
+                <td class="text-success fw-bold">{{ j.hired_total }}</td>
+                <td>{{ j.end_date|default:"Open" }}</td>
+                <td>{% if j.closed %}<span class="badge bg-secondary">Closed</span>{% else %}<span class="badge bg-success">Open</span>{% endif %}</td>
+                <td class="text-end">
+                    <form method="post" class="d-inline">{% csrf_token %}<input type="hidden" name="action" value="toggle_close"><input type="hidden" name="pk" value="{{ j.pk }}"><button class="btn btn-sm btn-outline-secondary py-0 px-2">{% if j.closed %}Reopen{% else %}Close{% endif %}</button></form>
+                    <form method="post" class="d-inline">{% csrf_token %}<input type="hidden" name="action" value="delete"><input type="hidden" name="pk" value="{{ j.pk }}"><button class="btn btn-sm btn-danger py-0 px-2"><i class="bi bi-trash"></i></button></form>
+                </td>
+            </tr>
+            {% empty %}<tr><td colspan="8" class="text-center text-muted py-4">No recruitments created yet.</td></tr>{% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="modal fade" id="jobModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form method="post" class="modal-content">
+            {% csrf_token %}<input type="hidden" name="action" value="create">
+            <div class="modal-header"><h6 class="modal-title fw-bold">Create Recruitment</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <div class="mb-2"><label class="form-label small">Job Title</label><input type="text" name="title" class="form-control" required></div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6"><label class="form-label small">Department</label><select name="department" class="form-select"><option value="">—</option>{% for d in departments %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select></div>
+                    <div class="col-6"><label class="form-label small">Vacancies</label><input type="number" name="vacancy" value="1" min="1" class="form-control"></div>
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6"><label class="form-label small">Start Date</label><input type="date" name="start_date" class="form-control"></div>
+                    <div class="col-6"><label class="form-label small">End Date</label><input type="date" name="end_date" class="form-control"></div>
+                </div>
+                <div class="mb-2"><label class="form-label small">Hiring Managers</label><select name="managers" class="form-select" multiple>{% for e in employees %}<option value="{{ e.id }}">{{ e.full_name }}</option>{% endfor %}</select></div>
+                <div class="mb-2"><label class="form-label small">Description</label><textarea name="description" class="form-control" rows="2"></textarea></div>
+            </div>
+            <div class="modal-footer"><button type="submit" class="btn btn-sigma btn-sm">Save</button></div>
+        </form>
+    </div>
+</div>
+{% endblock %}

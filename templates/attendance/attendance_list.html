@@ -1,0 +1,82 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<div class="text-muted small mb-3">HRMS &rsaquo; Attendance &rsaquo; <strong class="text-dark">Attendances</strong></div>
+
+<div class="d-flex flex-wrap gap-2 mb-3">
+    <a href="?tab=to_validate" class="btn btn-sm px-3 py-2 d-flex align-items-center gap-2 {% if tab == 'to_validate' %}bg-white border shadow-sm text-danger fw-bold{% else %}text-muted{% endif %}" style="border-radius:10px;">
+        <span class="badge rounded-pill" style="background:#e5533d;">{{ to_validate_count }}</span> Attendance To Validate
+    </a>
+    <a href="?tab=ot" class="btn btn-sm px-3 py-2 d-flex align-items-center gap-2 {% if tab == 'ot' %}bg-white border shadow-sm text-danger fw-bold{% else %}text-muted{% endif %}" style="border-radius:10px;">
+        <span class="badge rounded-pill" style="background:#e5533d;">{{ ot_count }}</span> OT Attendances
+    </a>
+    <a href="?tab=validated" class="btn btn-sm px-3 py-2 d-flex align-items-center gap-2 {% if tab == 'validated' %}bg-white border shadow-sm text-danger fw-bold{% else %}text-muted{% endif %}" style="border-radius:10px;">
+        <span class="badge rounded-pill" style="background:#e5533d;">{{ validated_count }}</span> Validated Attendances
+    </a>
+</div>
+
+<div class="card border-0 shadow-sm p-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h6 class="fw-bold m-0">Attendances</h6>
+        <div class="d-flex gap-2">
+            <form method="get" class="d-flex gap-2">
+                <input type="hidden" name="tab" value="{{ tab }}">
+                <input type="text" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Search employee...">
+            </form>
+            <button class="btn btn-sm btn-sigma px-3" data-bs-toggle="modal" data-bs-target="#addAttModal"><i class="bi bi-plus-lg me-1"></i> Create</button>
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle small mb-0">
+            <thead class="table-light"><tr><th>Employee</th><th>Date</th><th>Check-In</th><th>Check-Out</th><th>Shift</th><th>At Work</th><th>Overtime</th><th class="text-end">Actions</th></tr></thead>
+            <tbody>
+                {% for r in records %}
+                <tr>
+                    <td class="fw-semibold">{{ r.employee.full_name }} ({{ r.employee.employee_id }})</td>
+                    <td>{{ r.attendance_date }}</td>
+                    <td>{{ r.clock_in|date:"H:i:s"|default:"—" }}</td>
+                    <td>{{ r.clock_out|date:"H:i:s"|default:"None" }}</td>
+                    <td>{{ r.shift.name|default:"—" }}</td>
+                    <td>{{ r.worked_hours }} hrs</td>
+                    <td>{{ r.overtime_hours }} hrs</td>
+                    <td class="text-end">
+                        {% if not r.is_validated %}
+                        <form method="post" class="d-inline">{% csrf_token %}<input type="hidden" name="action" value="validate"><input type="hidden" name="pk" value="{{ r.pk }}">
+                            <button class="btn btn-sm btn-success py-0 px-2" title="Validate"><i class="bi bi-check-lg"></i></button>
+                        </form>
+                        {% endif %}
+                        {% if r.overtime_hours > 0 and not r.is_overtime_approved %}
+                        <form method="post" class="d-inline">{% csrf_token %}<input type="hidden" name="action" value="approve_ot"><input type="hidden" name="pk" value="{{ r.pk }}">
+                            <button class="btn btn-sm btn-primary py-0 px-2" title="Approve OT"><i class="bi bi-clock-history"></i></button>
+                        </form>
+                        {% endif %}
+                        <form method="post" class="d-inline">{% csrf_token %}<input type="hidden" name="action" value="delete"><input type="hidden" name="pk" value="{{ r.pk }}">
+                            <button class="btn btn-sm btn-danger py-0 px-2" title="Delete"><i class="bi bi-trash"></i></button>
+                        </form>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="8" class="text-center text-muted py-4">No records available at the moment.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal fade" id="addAttModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form method="post" class="modal-content">
+            {% csrf_token %}<input type="hidden" name="action" value="create">
+            <div class="modal-header"><h6 class="modal-title fw-bold">Create Attendance</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <div class="mb-2"><label class="form-label small">Employee</label><select name="employee" class="form-select">{% for e in employees %}<option value="{{ e.id }}">{{ e.full_name }}</option>{% endfor %}</select></div>
+                <div class="mb-2"><label class="form-label small">Date</label><input type="date" name="attendance_date" class="form-control" required></div>
+                <div class="row g-2">
+                    <div class="col-6"><label class="form-label small">Check-In</label><input type="time" name="clock_in" value="09:00" class="form-control" required></div>
+                    <div class="col-6"><label class="form-label small">Check-Out</label><input type="time" name="clock_out" value="18:00" class="form-control" required></div>
+                </div>
+            </div>
+            <div class="modal-footer"><button type="submit" class="btn btn-sigma btn-sm">Save</button></div>
+        </form>
+    </div>
+</div>
+{% endblock %}

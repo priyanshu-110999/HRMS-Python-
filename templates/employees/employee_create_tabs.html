@@ -1,0 +1,788 @@
+{% extends "base.html" %}
+{% block content %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+
+<style>
+    @keyframes tabFadeIn {
+        from { opacity: 0; transform: translateY(6px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    .onboarding-smooth-wrap {
+        animation: tabFadeIn 0.28s ease-out;
+    }
+
+    .onboarding-pane-anim {
+        animation: tabFadeIn 0.24s ease-out;
+    }
+
+    /* Uniform box sizes across all form controls */
+    .onboarding-pane-anim .form-control,
+    .onboarding-pane-anim .form-select,
+    .onboarding-pane-anim .input-group-text,
+    .onboarding-pane-anim .avatar-upload-box {
+        height: 40px !important;
+        min-height: 40px !important;
+        max-height: 40px !important;
+        line-height: 1.35;
+        border-radius: 0.45rem;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease, transform 0.15s ease;
+    }
+
+    .onboarding-pane-anim textarea.form-control {
+        height: 40px !important;
+        resize: none;
+    }
+
+    /* Tabs: only highlight when Save & Continue has been clicked for that tab */
+    .onboarding-tabs .nav-link {
+        border-radius: 0.65rem 0.65rem 0 0 !important;
+        transition: all 0.22s ease;
+    }
+
+    .onboarding-tabs .nav-link.tab-saved-highlight {
+        background: rgba(229, 83, 61, 0.18) !important;
+        color: #b91c1c !important;
+        border-color: rgba(229, 83, 61, 0.45) !important;
+        font-weight: 600;
+    }
+
+    .onboarding-tabs .nav-link.active {
+        background: rgba(255, 255, 255, 0.9) !important;
+        color: #e5533d !important;
+        font-weight: 700;
+    }
+
+    .onboarding-tabs .nav-link.tab-saved-highlight.active {
+        background: rgba(229, 83, 61, 0.26) !important;
+        color: #991b1b !important;
+    }
+
+    /* White action button that turns colored on click */
+    .btn-white-action {
+        background-color: #ffffff !important;
+        color: #1e293b !important;
+        border: 1px solid #cbd5e1 !important;
+        height: 38px;
+        padding: 0 1.1rem;
+        border-radius: 0.45rem;
+        font-weight: 600;
+        transition: all 0.2s ease;
+    }
+
+    .btn-white-action:hover {
+        background-color: #f8fafc !important;
+        border-color: #94a3b8 !important;
+    }
+
+    .btn-white-action.btn-clicked-colored,
+    .btn-white-action:active {
+        background-color: #e5533d !important;
+        color: #ffffff !important;
+        border-color: #e5533d !important;
+        box-shadow: 0 4px 12px rgba(229, 83, 61, 0.28);
+    }
+
+    .btn-save-continue {
+        height: 40px;
+        padding: 0 1.35rem;
+        border-radius: 0.45rem;
+        font-weight: 600;
+        transition: transform 0.15s ease, box-shadow 0.2s ease;
+    }
+
+    .btn-save-continue:active {
+        transform: scale(0.98);
+    }
+
+    .basic-info-header {
+        border-bottom: 1px solid rgba(148, 163, 184, 0.25);
+        padding-bottom: 0.75rem;
+        margin-bottom: 1.25rem;
+    }
+
+    .basic-info-title {
+        color: #1e293b;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .basic-field-label {
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: #1e293b;
+        margin-bottom: 0.35rem;
+        display: block;
+    }
+
+    .req-star {
+        color: #dc3545;
+        margin-right: 2px;
+    }
+
+    .avatar-upload-box {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        padding: 0.25rem 0.6rem;
+    }
+
+    .avatar-thumb-preview {
+        width: 28px;
+        height: 28px;
+        border-radius: 0.35rem;
+        background: rgba(226, 232, 240, 0.8);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #64748b;
+        flex-shrink: 0;
+    }
+
+    .avatar-upload-box input[type="file"] {
+        border: none !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        height: 32px !important;
+        min-height: 32px !important;
+        max-height: 32px !important;
+        padding: 0.2rem 0 !important;
+    }
+
+    .flatpickr-calendar .flatpickr-monthDropdown-months,
+    .flatpickr-calendar .numInputWrapper input.cur-year {
+        font-weight: 600;
+    }
+</style>
+
+<div class="onboarding-smooth-wrap">
+    <div class="text-muted small mb-2">HRMS &rsaquo; Employees &rsaquo; <strong class="text-dark">Add Employee</strong></div>
+
+    <div class="card border-0 shadow-sm p-4 mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div>
+                <h4 class="fw-bold mb-1">
+                    {% if employee %}{{ employee.full_name }} <span class="badge bg-light text-dark border ms-1">{{ employee.employee_id }}</span>{% else %}Add Employee{% endif %}
+                </h4>
+                <div class="text-muted small">Fill each section tab and click Save &amp; Continue to highlight and move forward.</div>
+            </div>
+            <div class="d-flex gap-2">
+                {% if employee %}
+                <a href="{% url 'employees:detail' employee.pk %}" class="btn btn-sm btn-outline-secondary">View Profile</a>
+                {% endif %}
+                <a href="{% url 'employees:list' %}" class="btn btn-sm btn-outline-secondary">Back to Directory</a>
+            </div>
+        </div>
+
+        <ul class="nav nav-tabs onboarding-tabs flex-wrap">
+            {% for item in tab_items %}
+            <li class="nav-item">
+                <a class="nav-link small {% if item.is_active %}active{% endif %} {% if item.is_highlighted %}tab-saved-highlight{% else %}text-dark{% endif %}"
+                   href="{% url 'employees:create' %}{% if employee %}?employee={{ employee.pk }}&tab={{ item.key }}{% else %}?tab={{ item.key }}{% endif %}">
+                    {{ item.label }}
+                </a>
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+
+    <div class="card border-0 shadow-sm p-4 onboarding-pane-anim">
+        {% if active_tab == 'personal' %}
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <style>
+        .basic-info-header {
+            border-bottom: 1px solid #eef0f4;
+            padding-bottom: 0.75rem;
+            margin-bottom: 1.25rem;
+        }
+        .basic-info-title {
+            color: #1e293b;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            position: relative;
+        }
+        .basic-info-title::after {
+            content: "";
+            position: absolute;
+            left: 0;
+            bottom: -0.8rem;
+            width: 100%;
+            height: 2.5px;
+            background: #e5533d;
+            border-radius: 2px;
+        }
+        .emp-id-pill {
+            background: #f1f5f9;
+            color: #334155;
+            border: 1px solid #cbd5e1;
+            font-size: 0.78rem;
+            font-weight: 600;
+            padding: 0.3rem 0.85rem;
+            border-radius: 999px;
+        }
+        .basic-field-label {
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: #1e293b;
+            margin-bottom: 0.35rem;
+            display: block;
+        }
+        .basic-field-label .req-star {
+            color: #dc3545;
+            margin-right: 2px;
+        }
+        .basic-input-group .input-group-text {
+            background-color: #f8fafc;
+            border-color: #dbe2ea;
+            color: #475569;
+        }
+        .basic-input-group .form-control,
+        .basic-input-group .form-select,
+        .basic-field-wrap .form-control,
+        .basic-field-wrap .form-select {
+            background-color: #f8fafc;
+            border-color: #dbe2ea;
+        }
+        .basic-input-group .form-control:focus,
+        .basic-input-group .form-select:focus,
+        .basic-field-wrap .form-control:focus,
+        .basic-field-wrap .form-select:focus {
+            background-color: #fff;
+            border-color: #e5533d;
+            box-shadow: 0 0 0 0.2rem rgba(229, 83, 61, 0.12);
+        }
+        .avatar-upload-box {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            background: #f8fafc;
+            border: 1px solid #dbe2ea;
+            border-radius: 0.375rem;
+            padding: 0.35rem 0.65rem;
+        }
+        .avatar-thumb-preview {
+            width: 36px;
+            height: 36px;
+            border-radius: 0.45rem;
+            background: #e2e8f0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #64748b;
+            flex-shrink: 0;
+        }
+        .flatpickr-calendar {
+            border-radius: 0.75rem;
+            box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+            border: 1px solid #e2e8f0;
+        }
+        .flatpickr-day.selected,
+        .flatpickr-day.startRange,
+        .flatpickr-day.endRange {
+            background: #e5533d;
+            border-color: #e5533d;
+        }
+    </style>
+
+    <div class="basic-info-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h6 class="basic-info-title m-0">
+            <i class="bi bi-person-fill text-danger"></i> Personal Information
+        </h6>
+        <span class="emp-id-pill" id="liveEmpIdPill">
+            Employee ID: {{ emp_form.employee_id.value|default:"New" }}
+        </span>
+    </div>
+
+    <form method="post" enctype="multipart/form-data" id="personalInfoForm">
+        {% csrf_token %}
+        <input type="hidden" name="active_tab" value="personal">
+        {% if employee %}<input type="hidden" name="employee_id" value="{{ employee.pk }}">{% endif %}
+
+        {% if emp_form.non_field_errors %}
+        <div class="alert alert-danger small py-2">{{ emp_form.non_field_errors }}</div>
+        {% endif %}
+
+        <div class="row g-3">
+            <!-- Row 1: Employee ID & Avatar -->
+            <div class="col-md-6">
+                <label class="basic-field-label" for="{{ emp_form.employee_id.id_for_label }}">
+                    <span class="req-star">*</span>Employee ID
+                </label>
+                <div class="input-group basic-input-group">
+                    {{ emp_form.employee_id }}
+                    <span class="input-group-text"><i class="bi bi-person-badge"></i></span>
+                </div>
+                {% for err in emp_form.employee_id.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+            </div>
+
+            <div class="col-md-6">
+                <label class="basic-field-label" for="{{ emp_form.avatar.id_for_label }}">Avatar</label>
+                <div class="avatar-upload-box">
+                    <div class="avatar-thumb-preview" id="avatarThumbBox">
+                        {% if employee and employee.avatar %}
+                        <img src="{{ employee.avatar.url }}" alt="Avatar" style="width:36px;height:36px;border-radius:0.45rem;object-fit:cover;">
+                        {% else %}
+                        <i class="bi bi-person-circle fs-5"></i>
+                        {% endif %}
+                    </div>
+                    <div class="flex-grow-1">
+                        {{ emp_form.avatar }}
+                    </div>
+                </div>
+                {% for err in emp_form.avatar.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+            </div>
+
+            <!-- Row 2: First Name & Last Name -->
+            <div class="col-md-6">
+                <label class="basic-field-label" for="{{ emp_form.first_name.id_for_label }}">
+                    <span class="req-star">*</span>First Name
+                </label>
+                <div class="basic-field-wrap">
+                    {{ emp_form.first_name }}
+                </div>
+                {% for err in emp_form.first_name.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+            </div>
+
+            <div class="col-md-6">
+                <label class="basic-field-label" for="{{ emp_form.last_name.id_for_label }}">
+                    <span class="req-star">*</span>Last Name
+                </label>
+                <div class="basic-field-wrap">
+                    {{ emp_form.last_name }}
+                </div>
+                {% for err in emp_form.last_name.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+            </div>
+
+            <!-- Row 3: Gender & DOB (Modern Calendar) -->
+            <div class="col-md-6">
+                <label class="basic-field-label" for="{{ emp_form.gender.id_for_label }}">
+                    <span class="req-star">*</span>Gender
+                </label>
+                <div class="input-group basic-input-group">
+                    <span class="input-group-text"><i class="bi bi-gender-ambiguous"></i></span>
+                    {{ emp_form.gender }}
+                </div>
+                {% for err in emp_form.gender.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+            </div>
+
+            <div class="col-md-6">
+                <label class="basic-field-label" for="{{ emp_form.date_of_birth.id_for_label }}">
+                    <span class="req-star">*</span>DOB
+                </label>
+                <div class="input-group basic-input-group">
+                    <span class="input-group-text"><i class="bi bi-calendar3"></i></span>
+                    {{ emp_form.date_of_birth }}
+                </div>
+                {% for err in emp_form.date_of_birth.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+            </div>
+
+            <!-- Row 4: Address spanning both columns -->
+            <div class="col-12">
+                <label class="basic-field-label" for="{{ emp_form.address.id_for_label }}">
+                    Address
+                </label>
+                <div class="input-group basic-input-group">
+                    <span class="input-group-text align-items-start pt-2"><i class="bi bi-geo-alt"></i></span>
+                    {{ emp_form.address }}
+                </div>
+                {% for err in emp_form.address.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+            </div>
+
+            <!-- Row 5: Emergency Contact Name & Emergency Contact Phone -->
+            <div class="col-md-6">
+                <label class="basic-field-label" for="{{ emp_form.emergency_contact_name.id_for_label }}">
+                    Emergency Contact Name
+                </label>
+                <div class="input-group basic-input-group">
+                    <span class="input-group-text"><i class="bi bi-person-exclamation"></i></span>
+                    {{ emp_form.emergency_contact_name }}
+                </div>
+                {% for err in emp_form.emergency_contact_name.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+            </div>
+
+            <div class="col-md-6">
+                <label class="basic-field-label" for="{{ emp_form.emergency_contact_phone.id_for_label }}">
+                    Emergency Contact Phone
+                </label>
+                <div class="input-group basic-input-group">
+                    <span class="input-group-text"><i class="bi bi-telephone-forward"></i></span>
+                    {{ emp_form.emergency_contact_phone }}
+                </div>
+                {% for err in emp_form.emergency_contact_phone.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+            </div>
+        </div>
+
+        <div class="mt-4 pt-3 border-top d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div class="text-muted small">
+                <i class="bi bi-info-circle-fill text-danger me-1"></i> Please ensure all details are correct before saving.
+            </div>
+            <div class="d-flex gap-2">
+                <button type="reset" class="btn btn-outline-secondary px-3" id="resetPersonalBtn">
+                    <i class="bi bi-arrow-counterclockwise me-1"></i> Reset
+                </button>
+                <button type="submit" class="btn btn-horilla px-4">
+                    <i class="bi bi-save me-1"></i> Save &amp; Continue &rarr;
+                </button>
+            </div>
+        </div>
+    </form>
+
+    <script>
+        (function () {
+            const badgeInput = document.getElementById("{{ emp_form.employee_id.id_for_label }}");
+            const badgePill = document.getElementById("liveEmpIdPill");
+            if (badgeInput && badgePill) {
+                badgeInput.addEventListener("input", function () {
+                    const val = this.value.trim();
+                    badgePill.textContent = "Employee ID: " + (val || "New");
+                });
+            }
+
+            const avatarInput = document.getElementById("{{ emp_form.avatar.id_for_label }}");
+            const thumbBox = document.getElementById("avatarThumbBox");
+            if (avatarInput && thumbBox) {
+                avatarInput.addEventListener("change", function () {
+                    if (this.files && this.files[0]) {
+                        const reader = new FileReader();
+                        reader.onload = function (e) {
+                            thumbBox.innerHTML = '<img src="' + e.target.result + '" style="width:36px;height:36px;border-radius:0.45rem;object-fit:cover;">';
+                        };
+                        reader.readAsDataURL(this.files[0]);
+                    }
+                });
+            }
+
+            const dobInput = document.getElementById("{{ emp_form.date_of_birth.id_for_label }}");
+            let fpInstance = null;
+            if (dobInput && typeof flatpickr !== "undefined") {
+                dobInput.type = "text";
+                dobInput.placeholder = "Select date of birth";
+                fpInstance = flatpickr(dobInput, {
+                    dateFormat: "Y-m-d",
+                    altInput: true,
+                    altFormat: "d M Y",
+                    maxDate: "today",
+                    disableMobile: true
+                });
+            }
+
+            const resetBtn = document.getElementById("resetPersonalBtn");
+            if (resetBtn && fpInstance) {
+                resetBtn.addEventListener("click", function () {
+                    setTimeout(function () {
+                        fpInstance.clear();
+                        if (badgePill) badgePill.textContent = "Employee ID: New";
+                    }, 0);
+                });
+            }
+        })();
+    </script>
+
+    {% elif active_tab == 'education' %}
+        <h6 class="fw-bold mb-3">Education Qualification</h6>
+        <form method="post" id="educationForm" class="mb-4">
+            {% csrf_token %}
+            <input type="hidden" name="active_tab" value="education">
+            <input type="hidden" name="employee_id" value="{{ employee.pk }}">
+            <input type="hidden" name="submit_action" id="eduSubmitAction" value="save_only">
+
+            {% if edu_form.non_field_errors %}
+            <div class="alert alert-danger small py-2">{{ edu_form.non_field_errors }}</div>
+            {% endif %}
+
+            <div class="row g-3">
+                {% for field in edu_form %}
+                <div class="col-md-6">
+                    <label class="basic-field-label">{{ field.label }}</label>
+                    {{ field }}
+                    {% for err in field.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+                </div>
+                {% endfor %}
+            </div>
+
+            <div class="mt-3">
+                <button type="submit" id="saveQualBtn" class="btn-white-action {% if btn_state == 'edu_saved' %}btn-clicked-colored{% endif %}">
+                    Save Qualification
+                </button>
+            </div>
+
+            <div class="mt-4 pt-3 border-top d-flex justify-content-end">
+                <button type="button" id="eduSaveContinueBtn" class="btn btn-sigma btn-save-continue">Save &amp; Continue &rarr;</button>
+            </div>
+        </form>
+
+        <table class="table table-hover align-middle small mb-0">
+            <thead class="table-light"><tr><th>Qualification</th><th>Institute</th><th>Year</th><th>Score</th></tr></thead>
+            <tbody>
+                {% for ed in educations %}
+                <tr><td class="fw-semibold">{{ ed.qualification }}</td><td>{{ ed.institute }}</td><td>{{ ed.year_completed|default:"?" }}</td><td>{{ ed.score|default:"?" }}</td></tr>
+                {% empty %}<tr><td colspan="4" class="text-center text-muted py-3">No qualification added yet.</td></tr>{% endfor %}
+            </tbody>
+        </table>
+
+        {% elif active_tab == 'experience' %}
+        <h6 class="fw-bold mb-3">Last Work Employment</h6>
+        <form method="post" id="experienceForm" class="mb-4">
+            {% csrf_token %}
+            <input type="hidden" name="active_tab" value="experience">
+            <input type="hidden" name="employee_id" value="{{ employee.pk }}">
+            <input type="hidden" name="submit_action" id="expSubmitAction" value="save_only">
+
+            {% if exp_form.non_field_errors %}
+            <div class="alert alert-danger small py-2">{{ exp_form.non_field_errors }}</div>
+            {% endif %}
+
+            <div class="row g-3">
+                {% for field in exp_form %}
+                <div class="col-md-6">
+                    <label class="basic-field-label">{{ field.label }}</label>
+                    {{ field }}
+                    {% for err in field.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+                </div>
+                {% endfor %}
+            </div>
+
+            <div class="mt-3">
+                <button type="submit" id="saveExpBtn" class="btn-white-action {% if btn_state == 'exp_saved' %}btn-clicked-colored{% endif %}">
+                    Save Work Employment
+                </button>
+            </div>
+
+            <div class="mt-4 pt-3 border-top d-flex justify-content-end">
+                <button type="button" id="expSaveContinueBtn" class="btn btn-sigma btn-save-continue">Save &amp; Continue &rarr;</button>
+            </div>
+        </form>
+
+        <table class="table table-hover align-middle small mb-0">
+            <thead class="table-light">
+                <tr><th>Company</th><th>Designation</th><th>From</th><th>To</th><th>Prev HR</th><th>Prev Manager</th><th>Notes</th></tr>
+            </thead>
+            <tbody>
+                {% for wh in work_histories %}
+                <tr>
+                    <td class="fw-semibold">{{ wh.company_name }}</td>
+                    <td>{{ wh.designation|default:"?" }}</td>
+                    <td>{{ wh.start_date|default:"?" }}</td>
+                    <td>{{ wh.end_date|default:"?" }}</td>
+                    <td>{{ wh.prev_hr_name|default:"?" }}{% if wh.prev_hr_phone %} ({{ wh.prev_hr_phone }}){% endif %}</td>
+                    <td>{{ wh.prev_manager_name|default:"?" }}{% if wh.prev_manager_phone %} ({{ wh.prev_manager_phone }}){% endif %}</td>
+                    <td>{{ wh.reason_for_leaving|default:"?" }}</td>
+                </tr>
+                {% empty %}<tr><td colspan="7" class="text-center text-muted py-3">No work employment added yet.</td></tr>{% endfor %}
+            </tbody>
+        </table>
+
+        {% elif active_tab == 'bank' %}
+        <h6 class="fw-bold mb-3">Bank Details</h6>
+        <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="active_tab" value="bank">
+            <input type="hidden" name="employee_id" value="{{ employee.pk }}">
+            <input type="hidden" name="submit_action" value="save_and_continue">
+
+            {% if bank_form.non_field_errors %}
+            <div class="alert alert-danger small py-2">{{ bank_form.non_field_errors }}</div>
+            {% endif %}
+
+            <div class="row g-3">
+                {% for field in bank_form %}
+                <div class="col-md-6">
+                    <label class="basic-field-label">{{ field.label }}</label>
+                    {{ field }}
+                    {% for err in field.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+                </div>
+                {% endfor %}
+            </div>
+
+            <div class="mt-4 pt-3 border-top d-flex justify-content-end">
+                <button type="submit" class="btn btn-sigma btn-save-continue">Save &amp; Continue &rarr;</button>
+            </div>
+        </form>
+
+        {% elif active_tab == 'documents' %}
+        <h6 class="fw-bold mb-3">Documents</h6>
+        <form method="post" enctype="multipart/form-data" id="documentsForm" class="mb-4">
+            {% csrf_token %}
+            <input type="hidden" name="active_tab" value="documents">
+            <input type="hidden" name="employee_id" value="{{ employee.pk }}">
+            <input type="hidden" name="submit_action" id="docSubmitAction" value="save_only">
+
+            {% if doc_form.non_field_errors %}
+            <div class="alert alert-danger small py-2">{{ doc_form.non_field_errors }}</div>
+            {% endif %}
+
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="basic-field-label">{{ doc_form.title.label }}</label>
+                    {{ doc_form.title }}
+                    {% for err in doc_form.title.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+                </div>
+
+                <!-- Status placed where File was -->
+                <div class="col-md-6">
+                    <label class="basic-field-label">{{ doc_form.status.label }}</label>
+                    {{ doc_form.status }}
+                    {% for err in doc_form.status.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+                </div>
+
+                <!-- File placed where Status was -->
+                <div class="col-md-6">
+                    <label class="basic-field-label">{{ doc_form.file.label }}</label>
+                    {{ doc_form.file }}
+                    {% for err in doc_form.file.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+                </div>
+
+                <div class="col-md-6">
+                    <label class="basic-field-label">{{ doc_form.remarks.label }}</label>
+                    {{ doc_form.remarks }}
+                    {% for err in doc_form.remarks.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+                </div>
+            </div>
+
+            <div class="mt-3">
+                <button type="submit" id="uploadDocBtn" class="btn-white-action {% if btn_state == 'doc_saved' %}btn-clicked-colored{% endif %}">
+                    Upload Document
+                </button>
+            </div>
+
+            <div class="mt-4 pt-3 border-top d-flex justify-content-end">
+                <button type="button" id="docSaveContinueBtn" class="btn btn-sigma btn-save-continue">Save &amp; Continue &rarr;</button>
+            </div>
+        </form>
+
+        <table class="table table-hover align-middle small mb-0">
+            <thead class="table-light"><tr><th>Title</th><th>Status</th><th>Remarks</th><th>File</th></tr></thead>
+            <tbody>
+                {% for d in documents %}
+                <tr><td class="fw-semibold">{{ d.title }}</td><td>{{ d.status }}</td><td>{{ d.remarks|default:"?" }}</td><td>{% if d.file %}<a href="{{ d.file.url }}" target="_blank">Download</a>{% else %}?{% endif %}</td></tr>
+                {% empty %}<tr><td colspan="4" class="text-center text-muted py-3">No documents uploaded yet.</td></tr>{% endfor %}
+            </tbody>
+        </table>
+
+        {% elif active_tab == 'work' %}
+        <h6 class="fw-bold mb-3">Work &amp; Shift</h6>
+        <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="active_tab" value="work">
+            <input type="hidden" name="employee_id" value="{{ employee.pk }}">
+            <input type="hidden" name="submit_action" value="save_and_continue">
+
+            {% if work_form.non_field_errors %}
+            <div class="alert alert-danger small py-2">{{ work_form.non_field_errors }}</div>
+            {% endif %}
+
+            <div class="row g-3">
+                {% for field in work_form %}
+                <div class="col-md-6">
+                    <label class="basic-field-label">{{ field.label }}</label>
+                    {{ field }}
+                    {% for err in field.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+                </div>
+                {% endfor %}
+            </div>
+
+            <div class="mt-4 pt-3 border-top d-flex justify-content-end">
+                <button type="submit" class="btn btn-sigma btn-save-continue">Save &amp; Continue &rarr;</button>
+            </div>
+        </form>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+    (function () {
+        // Year-friendly Flatpickr calendar on all date fields
+        if (typeof flatpickr !== "undefined") {
+            const dateIds = [
+                "{{ emp_form.date_of_birth.id_for_label }}",
+                "{{ exp_form.start_date.id_for_label }}",
+                "{{ exp_form.end_date.id_for_label }}",
+                "{{ work_form.date_joined.id_for_label }}",
+                "{{ work_form.probation_end_date.id_for_label }}"
+            ];
+            dateIds.forEach(function (id) {
+                if (!id) return;
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.type = "text";
+                el.placeholder = "YYYY-MM-DD";
+                flatpickr(el, {
+                    dateFormat: "Y-m-d",
+                    altInput: true,
+                    altFormat: "d M Y",
+                    monthSelectorType: "dropdown",
+                    minDate: "1950-01-01",
+                    maxDate: "2045-12-31",
+                    disableMobile: true
+                });
+            });
+        }
+
+        // Live Employee ID pill & Avatar preview
+        const badgeInput = document.getElementById("{{ emp_form.employee_id.id_for_label }}");
+        const badgePill = document.getElementById("liveEmpIdPill");
+        if (badgeInput && badgePill) {
+            badgeInput.addEventListener("input", function () {
+                badgePill.textContent = "Employee ID: " + (this.value.trim() || "New");
+            });
+        }
+
+        const avatarInput = document.getElementById("{{ emp_form.avatar.id_for_label }}");
+        const thumbBox = document.getElementById("avatarThumbBox");
+        if (avatarInput && thumbBox) {
+            avatarInput.addEventListener("change", function () {
+                if (this.files && this.files[0]) {
+                    const reader = new FileReader();
+                    reader.onload = function (e) {
+                        thumbBox.innerHTML = '<img src="' + e.target.result + '" style="width:28px;height:28px;border-radius:0.35rem;object-fit:cover;">';
+                    };
+                    reader.readAsDataURL(this.files[0]);
+                }
+            });
+        }
+
+        // White action buttons turning colored on click + Save & Continue behavior
+        function wireStepForm(formId, hiddenActionId, actionBtnId, continueBtnId) {
+            const form = document.getElementById(formId);
+            const hiddenAction = document.getElementById(hiddenActionId);
+            const actionBtn = document.getElementById(actionBtnId);
+            const continueBtn = document.getElementById(continueBtnId);
+
+            if (actionBtn) {
+                actionBtn.addEventListener("click", function () {
+                    this.classList.add("btn-clicked-colored");
+                    if (hiddenAction) hiddenAction.value = "save_only";
+                });
+            }
+
+            if (continueBtn && form) {
+                continueBtn.addEventListener("click", function () {
+                    // Check if any required field in this form has a value entered
+                    const inputs = form.querySelectorAll("input, select");
+                    let hasInput = false;
+                    inputs.forEach(function (inp) {
+                        if (inp.type === "hidden" || inp.name === "csrfmiddlewaretoken") return;
+                        if (inp.value && inp.value.trim() !== "") {
+                            hasInput = true;
+                        }
+                    });
+                    if (hiddenAction) {
+                        hiddenAction.value = hasInput ? "save_and_continue" : "continue_only";
+                    }
+                    form.submit();
+                });
+            }
+        }
+
+        wireStepForm("educationForm", "eduSubmitAction", "saveQualBtn", "eduSaveContinueBtn");
+        wireStepForm("experienceForm", "expSubmitAction", "saveExpBtn", "expSaveContinueBtn");
+        wireStepForm("documentsForm", "docSubmitAction", "uploadDocBtn", "docSaveContinueBtn");
+    })();
+</script>
+{% endblock %}

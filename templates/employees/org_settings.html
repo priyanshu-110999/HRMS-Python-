@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="fw-bold m-0">Departments, Positions, Shifts & Work Types</h3>
+    <a href="{% url 'employees:list' %}" class="btn btn-outline-secondary">Back to Employees</a>
+</div>
+<div class="row g-4">
+    <div class="col-md-6">
+        <div class="card border-0 shadow-sm p-3 mb-3">
+            <h6 class="fw-bold">Add Department</h6>
+            <form method="post">{% csrf_token %}<input type="hidden" name="form_type" value="department">{{ dept_form.as_p }}<button class="btn btn-sm btn-danger">Add</button></form>
+            <hr>
+            <ul class="list-unstyled mb-0">{% for d in departments %}<li>• {{ d.name }} ({{ d.code }})</li>{% endfor %}</ul>
+        </div>
+        <div class="card border-0 shadow-sm p-3">
+            <h6 class="fw-bold">Add Job Position</h6>
+            <form method="post">{% csrf_token %}<input type="hidden" name="form_type" value="position">{{ pos_form.as_p }}<button class="btn btn-sm btn-danger">Add</button></form>
+            <hr>
+            <ul class="list-unstyled mb-0">{% for p in positions %}<li>• {{ p.title }} — <small class="text-muted">{{ p.department.name }}</small></li>{% endfor %}</ul>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card border-0 shadow-sm p-3 mb-3">
+            <h6 class="fw-bold">Add Shift</h6>
+            <form method="post">{% csrf_token %}<input type="hidden" name="form_type" value="shift">{{ shift_form.as_p }}<button class="btn btn-sm btn-danger">Add</button></form>
+            <hr>
+            <ul class="list-unstyled mb-0">{% for s in shifts %}<li>• {{ s }}</li>{% endfor %}</ul>
+        </div>
+        <div class="card border-0 shadow-sm p-3">
+            <h6 class="fw-bold">Add Work Type</h6>
+            <form method="post">{% csrf_token %}<input type="hidden" name="form_type" value="work_type">{{ wt_form.as_p }}<button class="btn btn-sm btn-danger">Add</button></form>
+            <hr>
+            <ul class="list-unstyled mb-0">{% for w in work_types %}<li>• {{ w.name }}</li>{% endfor %}</ul>
+        </div>
+    </div>
+</div>
+{% endblock %}

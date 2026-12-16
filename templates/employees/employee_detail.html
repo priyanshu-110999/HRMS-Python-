@@ -1,0 +1,225 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card border-0 shadow-sm p-4 mb-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div class="d-flex align-items-center gap-3">
+            <div class="rounded-circle text-white fw-bold fs-4 d-flex align-items-center justify-content-center" style="width:60px;height:60px;background:#e5533d;">
+                {{ employee.first_name|slice:":1" }}{{ employee.last_name|slice:":1" }}
+            </div>
+            <div>
+                <h4 class="fw-bold mb-0">{{ employee.full_name }} <span class="badge bg-dark fs-6">{{ employee.employee_id }}</span></h4>
+                <div class="text-muted small">{{ work_info.job_position.title|default:"No Position" }} · {{ work_info.department.name|default:"No Department" }} · {{ employee.email }}</div>
+            </div>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{% url 'employees:list' %}" class="btn btn-sm btn-outline-secondary">Directory</a>
+            <a href="{% url 'employees:edit' employee.pk %}" class="btn btn-sm btn-sigma">Edit Profile</a>
+        </div>
+    </div>
+
+    <ul class="nav nav-tabs mt-4">
+        <li class="nav-item"><a class="nav-link {% if active_tab == 'about' %}active fw-bold text-danger{% endif %}" href="?tab=about">About & Work</a></li>
+        <li class="nav-item"><a class="nav-link {% if active_tab == 'bank' %}active fw-bold text-danger{% endif %}" href="?tab=bank">Bank & Statutory</a></li>
+        <li class="nav-item"><a class="nav-link {% if active_tab == 'documents' %}active fw-bold text-danger{% endif %}" href="?tab=documents">Documents ({{ documents.count }})</a></li>
+        <li class="nav-item"><a class="nav-link {% if active_tab == 'disciplinary' %}active fw-bold text-danger{% endif %}" href="?tab=disciplinary">Disciplinary ({{ disciplinary_records.count }})</a></li>
+        <li class="nav-item"><a class="nav-link {% if active_tab == 'notes' %}active fw-bold text-danger{% endif %}" href="?tab=notes">Notes ({{ notes.count }})</a></li>
+        <li class="nav-item"><a class="nav-link {% if active_tab == 'bonus' %}active fw-bold text-danger{% endif %}" href="?tab=bonus">Bonus Points ({{ total_points }})</a></li>
+        <li class="nav-item"><a class="nav-link {% if active_tab == 'history' %}active fw-bold text-danger{% endif %}" href="?tab=history">Audit History</a></li>
+    </ul>
+</div>
+
+{% if active_tab == "about" %}
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="card border-0 shadow-sm p-4">
+            <h6 class="fw-bold mb-3">Personal Information</h6>
+            <p class="small mb-2"><strong>Phone:</strong> {{ employee.phone|default:"—" }}</p>
+            <p class="small mb-2"><strong>Date of Birth:</strong> {{ employee.date_of_birth|default:"—" }}</p>
+            <p class="small mb-2"><strong>Gender:</strong> {{ employee.get_gender_display|default:"—" }}</p>
+            <p class="small mb-2"><strong>Address:</strong> {{ employee.address|default:"—" }}</p>
+            <p class="small mb-0"><strong>Emergency Contact:</strong> {{ employee.emergency_contact_name|default:"—" }} ({{ employee.emergency_contact_phone|default:"—" }})</p>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card border-0 shadow-sm p-4">
+            <h6 class="fw-bold mb-3">Work & Shift Information</h6>
+            <p class="small mb-2"><strong>Department:</strong> {{ work_info.department.name|default:"—" }}</p>
+            <p class="small mb-2"><strong>Job Position:</strong> {{ work_info.job_position.title|default:"—" }}</p>
+            <p class="small mb-2"><strong>Assigned Shift:</strong> {{ work_info.shift|default:"Not Assigned" }}</p>
+            <p class="small mb-2"><strong>Work Type:</strong> {{ work_info.work_type.name|default:"—" }}</p>
+            <p class="small mb-2"><strong>Reporting Manager:</strong> {{ work_info.reporting_manager.full_name|default:"—" }}</p>
+            <p class="small mb-0"><strong>Date Joined:</strong> {{ work_info.date_joined|default:"—" }}</p>
+        </div>
+    </div>
+</div>
+
+{% elif active_tab == "bank" %}
+<div class="card border-0 shadow-sm p-4" style="max-width: 650px;">
+    <h6 class="fw-bold mb-3">Bank & Statutory Details</h6>
+    <form method="post">{% csrf_token %}<input type="hidden" name="section" value="bank">{{ bank_form.as_p }}<button class="btn btn-sigma btn-sm">Save Bank Details</button></form>
+</div>
+
+{% elif active_tab == "documents" %}
+<div class="row g-3">
+    <div class="col-md-5">
+        <div class="card border-0 shadow-sm p-4">
+            <h6 class="fw-bold mb-3">Upload Document</h6>
+            <form method="post" enctype="multipart/form-data">{% csrf_token %}<input type="hidden" name="section" value="document">{{ doc_form.as_p }}<button class="btn btn-sigma btn-sm">Upload</button></form>
+        </div>
+    </div>
+    <div class="col-md-7">
+        <div class="card border-0 shadow-sm p-4">
+            <h6 class="fw-bold mb-3">Uploaded & Requested Documents</h6>
+            {% for req in doc_requests %}
+            <div class="alert alert-warning py-2 small"><strong>Requested:</strong> {{ req.title }} ({{ req.get_format_display }}) — {{ req.description }}</div>
+            {% endfor %}
+            {% for doc in documents %}
+            <div class="d-flex justify-content-between align-items-center border-bottom py-2">
+                <div>
+                    <a href="{{ doc.file.url }}" target="_blank" class="fw-bold text-dark">{{ doc.title }}</a>
+                    <span class="badge bg-info text-dark ms-2">{{ doc.get_status_display }}</span>
+                    {% if doc.remarks %}<div class="small text-muted">{{ doc.remarks }}</div>{% endif %}
+                </div>
+                <form method="post" class="d-flex gap-1">
+                    {% csrf_token %}
+                    <input type="hidden" name="section" value="doc_status">
+                    <input type="hidden" name="doc_id" value="{{ doc.pk }}">
+                    <button name="status" value="APPROVED" class="btn btn-sm btn-success">Approve</button>
+                    <button name="status" value="REJECTED" class="btn btn-sm btn-outline-danger">Reject</button>
+                </form>
+            </div>
+            {% empty %}
+            <p class="text-muted small">No documents uploaded yet.</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+{% elif active_tab == "disciplinary" %}
+<div class="card border-0 shadow-sm p-4">
+    <div class="d-flex justify-content-between mb-3">
+        <h6 class="fw-bold m-0">Disciplinary History</h6>
+        <a href="{% url 'employees:disciplinary' %}" class="btn btn-sm btn-sigma">Manage Disciplinary Actions</a>
+    </div>
+    {% for rec in disciplinary_records %}
+    <div class="border-bottom py-2">
+        <strong>{{ rec.action.title }}</strong> <span class="badge bg-danger">{{ rec.action.get_action_type_display }}</span> · <small class="text-muted">{{ rec.start_date }} ({{ rec.days }} {{ rec.unit_in|lower }})</small>
+        <p class="small mb-0 mt-1">{{ rec.description }}</p>
+    </div>
+    {% empty %}
+    <p class="text-muted small mb-0">No disciplinary records for this employee.</p>
+    {% endfor %}
+</div>
+
+{% elif active_tab == "notes" %}
+<div class="row g-3">
+    <div class="col-md-5">
+        <div class="card border-0 shadow-sm p-4">
+            <h6 class="fw-bold mb-3">Add HR Note</h6>
+            <form method="post" enctype="multipart/form-data">{% csrf_token %}<input type="hidden" name="section" value="note">{{ note_form.as_p }}<button class="btn btn-sigma btn-sm">Save Note</button></form>
+        </div>
+    </div>
+    <div class="col-md-7">
+        <div class="card border-0 shadow-sm p-4">
+            <h6 class="fw-bold mb-3">Employee Notes</h6>
+            {% for note in notes %}
+            <div class="border-bottom py-2">
+                <div class="fw-bold small">{{ note.title }} <small class="text-muted fw-normal">· {{ note.created_at|date:"M d, Y" }}</small></div>
+                <p class="small mb-1">{{ note.description }}</p>
+                {% if note.attachment %}<a href="{{ note.attachment.url }}" target="_blank" class="small">View Attachment</a>{% endif %}
+            </div>
+            {% empty %}
+            <p class="text-muted small mb-0">No notes added yet.</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+{% elif active_tab == "bonus" %}
+<div class="row g-3">
+    <div class="col-md-5">
+        <div class="card border-0 shadow-sm p-4">
+            <h6 class="fw-bold mb-3">Award Bonus Points</h6>
+            <form method="post">{% csrf_token %}<input type="hidden" name="section" value="bonus">{{ bonus_form.as_p }}<button class="btn btn-sigma btn-sm">Add Points</button></form>
+        </div>
+    </div>
+    <div class="col-md-7">
+        <div class="card border-0 shadow-sm p-4">
+            <h6 class="fw-bold mb-3">Points Ledger (Available Balance: <span class="text-success">{{ total_points }} pts</span>)</h6>
+            {% for bp in bonus_records %}
+            <div class="d-flex justify-content-between border-bottom py-2 small">
+                <span>{{ bp.reason }} <small class="text-muted">({{ bp.created_at|date:"M d, Y" }})</small></span>
+                <span class="badge bg-success">+{{ bp.points }} pts</span>
+            </div>
+            {% empty %}
+            <p class="text-muted small mb-0">No bonus points recorded.</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+{% elif active_tab == "history" %}
+<div class="card border-0 shadow-sm p-4">
+    <h6 class="fw-bold mb-3">Audit Trail</h6>
+    <ul class="list-group list-group-flush small">
+        {% for h in history_records %}
+        <li class="list-group-item px-0">{{ h.history_date|date:"M d, Y H:i" }} — <strong>{{ h.get_history_type_display }}</strong> by {{ h.history_user|default:"System" }}</li>
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}
+
+
+<div class="row g-3 mt-3">
+    <div class="col-md-6">
+        <div class="card border-0 shadow-sm p-4 h-100">
+            <h6 class="fw-bold mb-3">Education Qualification</h6>
+            {% if educations %}
+            <table class="table table-sm table-hover align-middle small mb-0">
+                <thead class="table-light">
+                    <tr><th>Qualification</th><th>Institute</th><th>Year</th><th>Score</th></tr>
+                </thead>
+                <tbody>
+                    {% for ed in educations %}
+                    <tr>
+                        <td class="fw-semibold">{{ ed.qualification }}</td>
+                        <td>{{ ed.institute }}</td>
+                        <td>{{ ed.year_completed|default:"?" }}</td>
+                        <td>{{ ed.score|default:"?" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="text-muted small">No education qualification recorded.</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card border-0 shadow-sm p-4 h-100">
+            <h6 class="fw-bold mb-3">Last Work Employment</h6>
+            {% if work_histories %}
+            <table class="table table-sm table-hover align-middle small mb-0">
+                <thead class="table-light">
+                    <tr><th>Company</th><th>Designation</th><th>From</th><th>To</th></tr>
+                </thead>
+                <tbody>
+                    {% for wh in work_histories %}
+                    <tr>
+                        <td class="fw-semibold">{{ wh.company_name }}</td>
+                        <td>{{ wh.designation|default:"?" }}</td>
+                        <td>{{ wh.start_date|default:"?" }}</td>
+                        <td>{{ wh.end_date|default:"?" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="text-muted small">No previous work employment recorded.</div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{% endblock %}

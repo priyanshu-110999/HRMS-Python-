@@ -1,0 +1,47 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="fw-bold m-0">{{ title }}</h3>
+    <a href="{% url 'employees:list' %}" class="btn btn-outline-secondary">Back to Directory</a>
+</div>
+<form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    <div class="row g-4">
+        <div class="col-md-6">
+            <div class="card border-0 shadow-sm p-4">
+                <h5 class="fw-bold mb-3">Personal Information</h5>
+                {{ emp_form.as_p }}
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card border-0 shadow-sm p-4">
+                <h5 class="fw-bold mb-3">Work & Shift Assignment</h5>
+                {{ work_form.as_p }}
+            </div>
+        </div>
+    </div>
+    <button type="submit" class="btn btn-danger mt-3 px-4">Save Employee</button>
+
+<div class="card border-0 shadow-sm p-4 mt-4">
+    <h6 class="fw-bold mb-3">Qualification &amp; Last Employment</h6>
+    <div class="row g-3">
+        <div class="col-md-6">
+            <label class="form-label small fw-semibold">Highest Qualification</label>
+            <input type="text" name="highest_qualification" class="form-control" placeholder="e.g. B.Tech in Mechanical Engineering">
+        </div>
+        <div class="col-md-6">
+            <label class="form-label small fw-semibold">University / Institute &amp; Year</label>
+            <input type="text" name="qualification_institute" class="form-control" placeholder="e.g. Cambridge Institute of Technology, 2021">
+        </div>
+        <div class="col-md-6">
+            <label class="form-label small fw-semibold">Last Employer / Company</label>
+            <input type="text" name="last_employer" class="form-control" placeholder="e.g. Previous Company Name">
+        </div>
+        <div class="col-md-6">
+            <label class="form-label small fw-semibold">Last Designation &amp; Duration</label>
+            <input type="text" name="last_role_duration" class="form-control" placeholder="e.g. Operations Representative (Mar 2024 - 2025)">
+        </div>
+    </div>
+</div>
+</form>
+{% endblock %}

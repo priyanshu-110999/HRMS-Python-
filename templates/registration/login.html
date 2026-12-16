@@ -1,0 +1,69 @@
+﻿{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | Sigma eSolution HRMS</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #fff5f2 0%, #fef9f3 100%);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .login-card {
+            width: 100%;
+            max-width: 400px;
+            background: #ffffff;
+            border: 1px solid #eceef2;
+            border-top: 4px solid #a62328;
+            border-radius: 14px;
+            padding: 32px;
+            box-shadow: 0 12px 32px rgba(166, 35, 40, 0.08);
+        }
+        .btn-sigma {
+            background: linear-gradient(135deg, #a62328 0%, #d44d23 55%, #f7941d 100%);
+            color: #ffffff;
+            border: none;
+        }
+        .btn-sigma:hover {
+            background: linear-gradient(135deg, #8e143e 0%, #a62328 55%, #e07b10 100%);
+            color: #ffffff;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-card">
+        <div class="text-center mb-4">
+            <img src="{% static 'images/SigmaLogo.jpg' %}" alt="Sigma eSolution Pvt Ltd"
+                 class="img-fluid mb-2" style="max-height: 56px; object-fit: contain;">
+            <div class="text-muted small">Sign in to your HRMS workspace</div>
+        </div>
+
+        {% if form.errors %}
+        <div class="alert alert-danger py-2 small">
+            Invalid username or password. Please try again.
+        </div>
+        {% endif %}
+
+        <form method="post">
+            {% csrf_token %}
+            <div class="mb-3">
+                <label class="form-label small fw-semibold">Username / Email</label>
+                <input type="text" name="username" class="form-control" placeholder="Enter username or email" autofocus required>
+            </div>
+            <div class="mb-4">
+                <label class="form-label small fw-semibold">Password</label>
+                <input type="password" name="password" class="form-control" placeholder="Enter password" required>
+            </div>
+            <button type="submit" class="btn btn-sigma w-100 fw-semibold py-2">Sign In</button>
+            <input type="hidden" name="next" value="{{ next }}">
+        </form>
+    </div>
+</body>
+</html>
+

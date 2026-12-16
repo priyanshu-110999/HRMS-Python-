@@ -1,0 +1,66 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="text-muted small">HRMS &rsaquo; Leave &rsaquo; <strong class="text-dark">Leave Requests</strong></div>
+    <button class="btn btn-sm btn-sigma px-3" data-bs-toggle="modal" data-bs-target="#leaveReqModal"><i class="bi bi-plus-lg me-1"></i> Create</button>
+</div>
+<div class="card border-0 shadow-sm p-3">
+    <div class="d-flex gap-2 pb-3 mb-3 border-bottom">
+        <a href="?" class="btn btn-sm {% if not status_filter %}btn-light text-danger fw-bold border{% else %}text-muted{% endif %}">All</a>
+        <a href="?status=REQUESTED" class="btn btn-sm {% if status_filter == 'REQUESTED' %}btn-light text-danger fw-bold border{% else %}text-muted{% endif %}">Requested</a>
+        <a href="?status=APPROVED" class="btn btn-sm {% if status_filter == 'APPROVED' %}btn-light text-danger fw-bold border{% else %}text-muted{% endif %}">Approved</a>
+        <a href="?status=REJECTED" class="btn btn-sm {% if status_filter == 'REJECTED' %}btn-light text-danger fw-bold border{% else %}text-muted{% endif %}">Rejected</a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle small mb-0">
+            <thead class="table-light"><tr><th>Employee</th><th>Leave Type</th><th>Start Date</th><th>End Date</th><th>Days</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody>
+                {% for r in requests %}
+                <tr>
+                    <td class="fw-semibold">{{ r.employee.full_name }}</td>
+                    <td><span class="badge" style="background:{{ r.leave_type.color }};">{{ r.leave_type.name }}</span></td>
+                    <td>{{ r.start_date }}</td>
+                    <td>{{ r.end_date }}</td>
+                    <td>{{ r.requested_days }}</td>
+                    <td><span class="badge {% if r.status == 'APPROVED' %}bg-success{% elif r.status == 'REJECTED' or r.status == 'CANCELED' %}bg-danger{% else %}bg-warning text-dark{% endif %}">{{ r.get_status_display }}</span></td>
+                    <td>
+                        {% if is_admin_or_manager and r.status == 'REQUESTED' %}
+                        <form method="post" class="d-inline">{% csrf_token %}<input type="hidden" name="pk" value="{{ r.pk }}">
+                            <button name="action" value="APPROVED" class="btn btn-sm btn-success py-0 px-2"><i class="bi bi-check"></i></button>
+                            <button name="action" value="REJECTED" class="btn btn-sm btn-danger py-0 px-2"><i class="bi bi-x"></i></button>
+                        </form>
+                        {% elif r.status == 'REQUESTED' %}
+                        <form method="post" class="d-inline">{% csrf_token %}<input type="hidden" name="pk" value="{{ r.pk }}">
+                            <button name="action" value="CANCELED" class="btn btn-sm btn-outline-danger py-0 px-2">Cancel</button>
+                        </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="7" class="text-center text-muted py-4">No leave requests found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal fade" id="leaveReqModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form method="post" class="modal-content">
+            {% csrf_token %}<input type="hidden" name="action" value="create">
+            <div class="modal-header"><h6 class="modal-title fw-bold">Create Leave Request</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <div class="mb-2"><label class="form-label small">Employee</label><select name="employee" class="form-select">{% for e in employees %}<option value="{{ e.id }}">{{ e.full_name }}</option>{% endfor %}</select></div>
+                <div class="mb-2"><label class="form-label small">Leave Type</label><select name="leave_type" class="form-select">{% for lt in leave_types %}<option value="{{ lt.id }}">{{ lt.name }} ({{ lt.get_payment_type_display }})</option>{% endfor %}</select></div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6"><label class="form-label small">Start Date</label><input type="date" name="start_date" class="form-control" required></div>
+                    <div class="col-6"><label class="form-label small">End Date</label><input type="date" name="end_date" class="form-control" required></div>
+                </div>
+                <div class="mb-2"><label class="form-label small">Day Breakdown</label><select name="breakdown" class="form-select"><option value="FULL">Full Day</option><option value="FIRST_HALF">First Half (0.5)</option><option value="SECOND_HALF">Second Half (0.5)</option></select></div>
+                <div class="mb-2"><label class="form-label small">Reason</label><textarea name="description" class="form-control" rows="2"></textarea></div>
+            </div>
+            <div class="modal-footer"><button type="submit" class="btn btn-sigma btn-sm">Submit</button></div>
+        </form>
+    </div>
+</div>
+{% endblock %}

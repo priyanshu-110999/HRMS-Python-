@@ -1,0 +1,30 @@
+<li>
+  <div class="org-node-card {% if not node.manager_id %}is-root{% endif %}">
+    <div class="d-flex align-items-center justify-content-center gap-2 mb-1">
+      <span class="org-avatar">{{ node.initials }}</span>
+      <div class="text-start">
+        <a href="{% url 'employees:detail' node.id %}" class="fw-bold text-dark text-decoration-none d-block" style="font-size: 0.86rem; line-height: 1.2;">
+          {{ node.name }}
+        </a>
+        <span class="text-muted" style="font-size: 0.72rem;">{{ node.employee_id }}</span>
+      </div>
+    </div>
+    <div class="org-designation-pill my-1">{{ node.designation }}</div>
+    <div class="text-muted" style="font-size: 0.73rem;">
+      <i class="bi bi-building me-1" style="color: #a62328;"></i>{{ node.department }}
+    </div>
+    {% if node.children %}
+    <button type="button" class="org-toggle-btn mt-1" onclick="toggleBranch(this)" aria-expanded="true" title="Toggle Team">
+      <i class="bi bi-chevron-up"></i> <span>{{ node.children|length }}</span>
+    </button>
+    {% endif %}
+  </div>
+
+  {% if node.children %}
+  <ul class="org-children-branch">
+    {% for child in node.children %}
+      {% include "employees/_org_tree_node.html" with node=child %}
+    {% endfor %}
+  </ul>
+  {% endif %}
+</li>

@@ -1,0 +1,307 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<style>
+  .org-full-page {
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - 82px);
+    min-height: 540px;
+    width: 100%;
+  }
+
+  .org-full-canvas {
+    position: relative;
+    flex: 1 1 auto;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    cursor: grab;
+    user-select: none;
+    background: transparent;
+  }
+  .org-full-canvas:active {
+    cursor: grabbing;
+  }
+
+  .org-pan-stage {
+    position: absolute;
+    top: 24px;
+    left: 50%;
+    transform-origin: top center;
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+  }
+  .org-pan-stage.is-dragging {
+    transition: none;
+  }
+
+  .sigma-tree {
+    display: inline-flex;
+    justify-content: center;
+    text-align: center;
+  }
+  .sigma-tree ul {
+    padding-top: 24px;
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding-left: 0;
+    margin: 0;
+    transform-origin: top center;
+    transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .sigma-tree li {
+    list-style-type: none;
+    position: relative;
+    padding: 24px 10px 0 10px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* Smooth Branch Collapse & Expand */
+  li.is-collapsing > ul.org-children-branch {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.96);
+    pointer-events: none;
+  }
+  li.collapsed > ul.org-children-branch {
+    display: none;
+  }
+
+  /* Connector Lines */
+  .sigma-tree li::before,
+  .sigma-tree li::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 50%;
+    border-top: 2px solid #dfada7;
+    width: 50%;
+    height: 24px;
+    transition: border-color 0.2s ease;
+  }
+  .sigma-tree li::after {
+    right: auto;
+    left: 50%;
+    border-left: 2px solid #dfada7;
+  }
+  .sigma-tree li:only-child::after,
+  .sigma-tree li:only-child::before {
+    display: none;
+  }
+  .sigma-tree li:only-child {
+    padding-top: 0;
+  }
+  .sigma-tree li:first-child::before,
+  .sigma-tree li:last-child::after {
+    border: 0 none;
+  }
+  .sigma-tree li:last-child::before {
+    border-right: 2px solid #dfada7;
+    border-radius: 0 6px 0 0;
+  }
+  .sigma-tree li:first-child::after {
+    border-radius: 6px 0 0 0;
+  }
+  .sigma-tree ul ul::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 50%;
+    border-left: 2px solid #dfada7;
+    width: 0;
+    height: 24px;
+  }
+
+  /* Uniform Aligned Node Cards */
+  .org-node-card {
+    width: 210px;
+    min-height: 112px;
+    background: #ffffff;
+    border: 1px solid #f0d0cc;
+    border-top: 3px solid #f7941d;
+    border-radius: 12px;
+    padding: 10px 12px 8px 12px;
+    box-shadow: 0 4px 14px rgba(166, 35, 40, 0.06);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+                box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+                border-color 0.22s ease;
+  }
+  .org-node-card.is-root {
+    width: 235px;
+    border-top: 4px solid #a62328;
+    background: linear-gradient(180deg, #fff3f0 0%, #ffffff 100%);
+    box-shadow: 0 6px 18px rgba(166, 35, 40, 0.12);
+  }
+  .org-node-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 22px rgba(166, 35, 40, 0.14);
+  }
+  .org-avatar {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #a62328 0%, #f7941d 100%);
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 0.74rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .org-designation-pill {
+    display: inline-block;
+    max-width: 190px;
+    background: #fdece8;
+    color: #a62328;
+    border: 1px solid #f6c8be;
+    border-radius: 8px;
+    padding: 3px 8px;
+    font-size: 0.71rem;
+    font-weight: 700;
+    line-height: 1.25;
+    word-wrap: break-word;
+  }
+  .org-toggle-btn {
+    border: 1px solid #e5e7eb;
+    background: #fffdfb;
+    color: #5c1619;
+    border-radius: 999px;
+    padding: 1px 9px;
+    font-size: 0.68rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+  }
+  .org-toggle-btn:hover {
+    background: #fdece8;
+    border-color: #a62328;
+  }
+  .org-toggle-btn i {
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  li.collapsed > .org-node-card .org-toggle-btn i {
+    transform: rotate(180deg);
+  }
+</style>
+
+<div class="org-full-page">
+  <div class="mb-2">
+    <h1 class="h4 fw-bold mb-0" style="color: #a62328;">Organization Chart</h1>
+  </div>
+
+  <div class="org-full-canvas" id="orgFullCanvas">
+    {% if tree_roots %}
+    <div class="org-pan-stage" id="orgPanStage">
+      <div class="sigma-tree">
+        <ul style="padding-top: 0;">
+          {% for root in tree_roots %}
+            {% include "employees/_org_tree_node.html" with node=root %}
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+    {% else %}
+    <div class="text-center py-5 text-muted">No employees found to display in the organization chart.</div>
+    {% endif %}
+  </div>
+</div>
+
+<script>
+(function () {
+  const canvas = document.getElementById("orgFullCanvas");
+  const stage = document.getElementById("orgPanStage");
+  let panX = 0;
+  let panY = 0;
+  let scale = 1;
+  let dragging = false;
+  let startX = 0;
+  let startY = 0;
+
+  function renderTransform() {
+    if (!stage) return;
+    stage.style.transform = `translate3d(calc(-50% + ${panX}px), ${panY}px, 0) scale(${scale})`;
+  }
+
+  // Start with Tier 3+ collapsed into clean Executive View, smoothly expandable on click
+  document.querySelectorAll(".sigma-tree li").forEach(li => {
+    let depth = 0;
+    let p = li.parentElement;
+    while (p && !p.classList.contains("sigma-tree")) {
+      if (p.tagName === "UL") depth++;
+      p = p.parentElement;
+    }
+    if (depth >= 2 && li.querySelector("ul.org-children-branch")) {
+      li.classList.add("collapsed");
+    }
+  });
+
+  if (canvas && stage) {
+    canvas.addEventListener("mousedown", e => {
+      if (e.target.closest("a, button")) return;
+      dragging = true;
+      stage.classList.add("is-dragging");
+      startX = e.clientX - panX;
+      startY = e.clientY - panY;
+    });
+    window.addEventListener("mousemove", e => {
+      if (!dragging) return;
+      panX = e.clientX - startX;
+      panY = e.clientY - startY;
+      renderTransform();
+    });
+    window.addEventListener("mouseup", () => {
+      if (!dragging) return;
+      dragging = false;
+      stage.classList.remove("is-dragging");
+    });
+    canvas.addEventListener("wheel", e => {
+      e.preventDefault();
+      const delta = e.deltaY < 0 ? 0.07 : -0.07;
+      scale = Math.min(1.4, Math.max(0.45, +(scale + delta).toFixed(2)));
+      renderTransform();
+    }, { passive: false });
+  }
+
+  window.toggleBranch = function (btn) {
+    const li = btn.closest("li");
+    if (!li) return;
+    const branch = li.querySelector(":scope > ul.org-children-branch");
+    if (!branch) return;
+
+    if (li.classList.contains("collapsed")) {
+      li.classList.remove("collapsed");
+      li.classList.add("is-collapsing");
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          li.classList.remove("is-collapsing");
+        });
+      });
+    } else {
+      li.classList.add("is-collapsing");
+      setTimeout(() => {
+        li.classList.add("collapsed");
+        li.classList.remove("is-collapsing");
+      }, 240);
+    }
+  };
+
+  renderTransform();
+})();
+</script>
+{% endblock %}

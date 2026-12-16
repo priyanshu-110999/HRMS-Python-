@@ -1,0 +1,207 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<!-- Header -->
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="fw-bold mb-1">Employee Dashboard</h4>
+        <div class="text-muted small">{{ today|date:"l, F j, Y" }}</div>
+    </div>
+    <button class="btn btn-sm btn-sigma px-3"><i class="bi bi-gear me-1"></i> Customize</button>
+</div>
+
+<!-- Row 1: 4 Request KPI Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <a href="{% url 'employees:doc_requests' %}" class="text-decoration-none text-dark">
+            <div class="kpi-card">
+                <div class="kpi-icon mb-3" style="background: #fee2e2; color: #ef4444;"><i class="bi bi-file-earmark-text"></i></div>
+                <div class="text-muted fw-semibold" style="font-size: 0.72rem; letter-spacing: 0.5px;">DOCUMENT REQUESTS</div>
+                <h3 class="fw-bold my-1">{{ doc_requests_count }}</h3>
+                <span class="badge" style="background: #fef3c7; color: #b45309; font-size: 0.7rem;">Not yet received</span>
+            </div>
+        </a>
+    </div>
+    <div class="col-md-3">
+        <div class="kpi-card">
+            <div class="kpi-icon mb-3" style="background: #dbeafe; color: #2563eb;"><i class="bi bi-briefcase"></i></div>
+            <div class="text-muted fw-semibold" style="font-size: 0.72rem; letter-spacing: 0.5px;">WORK TYPE REQUESTS</div>
+            <h3 class="fw-bold my-1">{{ work_type_requests_count }}</h3>
+            <span class="badge" style="background: #e0e7ff; color: #4338ca; font-size: 0.7rem;">Pending approval</span>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="kpi-card">
+            <div class="kpi-icon mb-3" style="background: #fef9c3; color: #ca8a04;"><i class="bi bi-clock"></i></div>
+            <div class="text-muted fw-semibold" style="font-size: 0.72rem; letter-spacing: 0.5px;">SHIFT REQUESTS</div>
+            <h3 class="fw-bold my-1">{{ shift_requests_count }}</h3>
+            <span class="badge" style="background: #fef3c7; color: #b45309; font-size: 0.7rem;">Pending approval</span>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="kpi-card">
+            <div class="kpi-icon mb-3" style="background: #dcfce7; color: #16a34a;"><i class="bi bi-person-plus"></i></div>
+            <div class="text-muted fw-semibold" style="font-size: 0.72rem; letter-spacing: 0.5px;">SHIFT ALLOCATION REQUESTS</div>
+            <h3 class="fw-bold my-1">{{ shift_allocation_count }}</h3>
+            <span class="badge" style="background: #dcfce7; color: #15803d; font-size: 0.7rem;">Pending approval</span>
+        </div>
+    </div>
+</div>
+
+<!-- Row 2: Left 8 Cols (2x2 Charts) | Right 4 Cols (New Employees & Documents to Expire) -->
+<div class="row g-3">
+    <!-- Left 8 Cols -->
+    <div class="col-lg-8 d-flex flex-column gap-3">
+        <!-- Sub-Row 1: Work Type Distribution + Shift Distribution -->
+        <div class="row g-3">
+            <div class="col-md-6 d-flex">
+                <div class="widget-card w-100 d-flex flex-column justify-content-between" style="border-top: 3px solid #9333ea;">
+                    <div>
+                        <h6 class="fw-bold mb-0">Work Type Distribution</h6>
+                        <small class="text-muted" style="font-size: 0.75rem;">Active employees by work type</small>
+                    </div>
+                    <div class="mt-3 d-flex align-items-center justify-content-center" style="height: 240px;">
+                        {% if total_active > 0 %}
+                            <canvas id="workTypeChart"></canvas>
+                        {% else %}
+                            <div class="text-center text-muted"><i class="bi bi-pie-chart display-5 opacity-25"></i><p class="small mt-2 mb-0">No employee data yet</p></div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6 d-flex">
+                <div class="widget-card w-100 d-flex flex-column justify-content-between" style="border-top: 3px solid #14b8a6;">
+                    <div>
+                        <h6 class="fw-bold mb-0">Shift Distribution</h6>
+                        <small class="text-muted" style="font-size: 0.75rem;">Active employees by assigned shift</small>
+                    </div>
+                    <div class="mt-3 d-flex align-items-center justify-content-center" style="height: 240px;">
+                        {% if total_active > 0 %}
+                            <canvas id="shiftDistChart"></canvas>
+                        {% else %}
+                            <div class="text-center text-muted"><i class="bi bi-pie-chart display-5 opacity-25"></i><p class="small mt-2 mb-0">No shift data yet</p></div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sub-Row 2: Department Distribution + Employees Per Reporting Manager -->
+        <div class="row g-3">
+            <div class="col-md-6 d-flex">
+                <div class="widget-card w-100 d-flex flex-column justify-content-between" style="border-top: 3px solid #e5533d;">
+                    <div>
+                        <h6 class="fw-bold mb-0">Department Distribution</h6>
+                        <small class="text-muted" style="font-size: 0.75rem;">Active employees by department</small>
+                    </div>
+                    <div class="mt-3 d-flex align-items-center justify-content-center" style="height: 240px;">
+                        {% if total_active > 0 %}
+                            <canvas id="deptDistChart"></canvas>
+                        {% else %}
+                            <div class="text-center text-muted"><i class="bi bi-pie-chart display-5 opacity-25"></i><p class="small mt-2 mb-0">No department data yet</p></div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6 d-flex">
+                <div class="widget-card w-100 d-flex flex-column justify-content-between" style="border-top: 3px solid #3b82f6;">
+                    <div>
+                        <h6 class="fw-bold mb-0">Employees Per Reporting Manager</h6>
+                        <small class="text-muted" style="font-size: 0.75rem;">Active direct reports, top 10 managers</small>
+                    </div>
+                    <div class="mt-3 d-flex align-items-center justify-content-center" style="height: 240px;">
+                        {% if mgr_labels_json != "[]" %}
+                            <canvas id="managerBarChart"></canvas>
+                        {% else %}
+                            <div class="text-center text-muted"><i class="bi bi-bar-chart-horizontal display-5 opacity-25"></i><p class="small mt-2 mb-0">Assign reporting managers to view chart</p></div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right 4 Cols: New Employees + Documents to Expire -->
+    <div class="col-lg-4 d-flex flex-column gap-3">
+        <div class="widget-card" style="height: auto;">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <div>
+                    <h6 class="fw-bold mb-0">New Employees <span class="badge rounded-pill bg-danger ms-1">{{ new_employees|length }}</span></h6>
+                    <small class="text-muted" style="font-size: 0.75rem;">Joined in the last 30 days</small>
+                </div>
+                <a href="{% url 'employees:list' %}" class="small text-danger text-decoration-none fw-semibold">View all</a>
+            </div>
+            <div class="mt-2" style="max-height: 280px; overflow-y: auto;">
+                {% for wi in new_employees %}
+                <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="rounded-circle bg-dark text-white d-flex align-items-center justify-content-center small fw-bold" style="width:34px;height:34px;">
+                            {{ wi.employee.first_name|slice:":1" }}
+                        </div>
+                        <div class="lh-sm">
+                            <a href="{% url 'employees:detail' wi.employee.pk %}" class="fw-semibold small text-dark text-decoration-none">{{ wi.employee.full_name }}</a>
+                            <div class="text-muted" style="font-size: 0.72rem;">{{ wi.job_position.title|default:"—" }} · {{ wi.department.name|default:"—" }}</div>
+                        </div>
+                    </div>
+                    <span class="badge" style="background: #fee2e2; color: #b91c1c; font-size: 0.68rem;">{{ wi.date_joined|date:"d M Y" }}</span>
+                </div>
+                {% empty %}
+                <p class="text-center text-muted small my-4">No new employees in the last 30 days</p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="widget-card" style="height: auto;">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <div>
+                    <h6 class="fw-bold mb-0">Documents to Expire</h6>
+                    <small class="text-muted" style="font-size: 0.75rem;">Documents expiring in 60 days</small>
+                </div>
+                <a href="{% url 'employees:doc_requests' %}" class="small text-danger text-decoration-none fw-semibold">View all</a>
+            </div>
+            <p class="text-center text-muted small my-4">No documents expiring soon</p>
+        </div>
+    </div>
+</div>
+
+<script>
+    const palette = ['#e5533d', '#22c55e', '#f59e0b', '#3b82f6', '#8b5cf6', '#14b8a6', '#ec4899'];
+
+    {% if total_active > 0 %}
+    new Chart(document.getElementById('workTypeChart'), {
+        type: 'doughnut',
+        data: { labels: {{ wt_labels_json|safe }}, datasets: [{ data: {{ wt_values_json|safe }}, backgroundColor: palette, borderWidth: 2 }] },
+        options: { cutout: '65%', maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } } }
+    });
+
+    new Chart(document.getElementById('shiftDistChart'), {
+        type: 'doughnut',
+        data: { labels: {{ shift_labels_json|safe }}, datasets: [{ data: {{ shift_values_json|safe }}, backgroundColor: palette, borderWidth: 2 }] },
+        options: { cutout: '65%', maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } } }
+    });
+
+    new Chart(document.getElementById('deptDistChart'), {
+        type: 'doughnut',
+        data: { labels: {{ dept_labels_json|safe }}, datasets: [{ data: {{ dept_values_json|safe }}, backgroundColor: palette, borderWidth: 2 }] },
+        options: { cutout: '65%', maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } } }
+    });
+    {% endif %}
+
+    {% if mgr_labels_json != "[]" %}
+    new Chart(document.getElementById('managerBarChart'), {
+        type: 'bar',
+        data: {
+            labels: {{ mgr_labels_json|safe }},
+            datasets: [{ label: 'Direct Reports', data: {{ mgr_values_json|safe }}, backgroundColor: '#60a5fa', borderRadius: 4, barThickness: 16 }]
+        },
+        options: {
+            indexAxis: 'y',
+            maintainAspectRatio: false,
+            scales: { x: { beginAtZero: true, ticks: { stepSize: 1 } }, y: { grid: { display: false } } },
+            plugins: { legend: { display: false } }
+        }
+    });
+    {% endif %}
+</script>
+{% endblock %}

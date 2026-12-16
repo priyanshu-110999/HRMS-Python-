@@ -1,0 +1,163 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<div class="text-muted small mb-3">HRMS &rsaquo; Leave &rsaquo; <strong class="text-dark">Configuration</strong></div>
+
+<!-- Top Tabs with Count Badges -->
+<div class="d-flex align-items-center gap-2 mb-3">
+    <a href="?tab=types" class="btn btn-sm px-3 py-2 d-flex align-items-center gap-2 {% if tab == 'types' %}bg-white border shadow-sm text-danger fw-bold{% else %}text-muted{% endif %}" style="border-radius: 10px;">
+        <span class="badge rounded-circle" style="background:#e5533d;">{{ types_count }}</span> Leave Types
+    </a>
+    <a href="?tab=rules" class="btn btn-sm px-3 py-2 d-flex align-items-center gap-2 {% if tab == 'rules' %}bg-white border shadow-sm text-danger fw-bold{% else %}text-muted{% endif %}" style="border-radius: 10px;">
+        <span class="badge rounded-circle" style="background:#e5533d;">{{ rules_count }}</span> Multiple Approval Rules
+    </a>
+</div>
+
+<div class="card border-0 shadow-sm p-3">
+    <!-- Toolbar -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h6 class="fw-bold mb-0">{% if tab == 'types' %}Leave Types{% else %}Multiple Approval Rules{% endif %}</h6>
+            <small class="text-muted">{% if tab == 'types' %}Configure leave types employees can request, along with payment and carry-forward rules.{% else %}Set multi-level approval chains based on department and leave duration.{% endif %}</small>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            {% if tab == 'types' %}
+            <form method="get" class="d-flex align-items-center gap-2">
+                <input type="hidden" name="tab" value="types">
+                <div class="input-group input-group-sm" style="width: 200px;">
+                    <span class="input-group-text bg-white border-end-0 text-muted"><i class="bi bi-search"></i></span>
+                    <input type="text" name="q" value="{{ q }}" class="form-control border-start-0" placeholder="Search">
+                </div>
+                <select name="payment" onchange="this.form.submit()" class="form-select form-select-sm bg-white" style="width: 120px;">
+                    <option value="">Filter: All</option>
+                    <option value="PAID" {% if payment == 'PAID' %}selected{% endif %}>Paid</option>
+                    <option value="UNPAID" {% if payment == 'UNPAID' %}selected{% endif %}>Unpaid</option>
+                </select>
+            </form>
+            {% endif %}
+            <button class="btn btn-sm btn-sigma px-3" data-bs-toggle="modal" data-bs-target="#cfgLeaveModal"><i class="bi bi-plus-lg me-1"></i> Create</button>
+        </div>
+    </div>
+
+    {% if tab == 'types' %}
+    <!-- Paid / Unpaid Legend -->
+    <div class="d-flex justify-content-end gap-3 mb-2 small">
+        <span><i class="bi bi-circle-fill text-success me-1" style="font-size:0.55rem;"></i> Paid</span>
+        <span><i class="bi bi-circle-fill text-warning me-1" style="font-size:0.55rem;"></i> Un Paid</span>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle small mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th style="width:36px;"><input type="checkbox" class="form-check-input"></th>
+                    <th>Leave Type</th>
+                    <th>Payment</th>
+                    <th>Total Days</th>
+                    <th>Approval</th>
+                    <th>Carry Forward</th>
+                    <th>Encashable</th>
+                    <th>Conditions</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for lt in leave_types %}
+                <tr>
+                    <td><input type="checkbox" class="form-check-input"></td>
+                    <td>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="rounded-circle text-white fw-bold d-inline-flex align-items-center justify-content-center"
+                                  style="width:26px;height:26px;font-size:0.7rem;background:{{ lt.color }};">{{ lt.code|slice:":2" }}</span>
+                            <span class="fw-semibold">{{ lt.name }}</span>
+                        </div>
+                    </td>
+                    <td>
+                        <span class="d-inline-flex align-items-center gap-1">
+                            <i class="bi bi-circle-fill {% if lt.payment_type == 'PAID' %}text-success{% else %}text-warning{% endif %}" style="font-size:0.45rem;"></i>
+                            {{ lt.get_payment_type_display }}
+                        </span>
+                    </td>
+                    <td>{{ lt.default_days }}</td>
+                    <td>{% if lt.require_approval %}Yes{% else %}No{% endif %}</td>
+                    <td>{% if lt.carry_forward %}Carry Forward{% else %}No Carry Forward{% endif %}</td>
+                    <td>{% if lt.encashable %}Yes{% else %}No{% endif %}</td>
+                    <td>{{ lt.conditions|default:"None" }}</td>
+                    <td class="text-end">
+                        <a href="{% url 'leave:allocations' %}" class="btn btn-sm btn-light text-success py-0 px-2" title="Assign Balance"><i class="bi bi-person-plus"></i></a>
+                        <form method="post" class="d-inline">{% csrf_token %}<input type="hidden" name="action" value="delete_type"><input type="hidden" name="pk" value="{{ lt.pk }}">
+                            <button class="btn btn-sm btn-danger py-0 px-2" title="Delete"><i class="bi bi-trash"></i></button>
+                        </form>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="9" class="text-center text-muted py-4">No leave types found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="table-responsive">
+        <table class="table table-hover align-middle small mb-0">
+            <thead class="table-light"><tr><th>Department</th><th>Condition</th><th>Level 1 Approver</th><th>Level 2 Approver</th><th class="text-end">Actions</th></tr></thead>
+            <tbody>
+                {% for r in rules %}
+                <tr>
+                    <td class="fw-semibold">{{ r.department.name }}</td>
+                    <td>{{ r.get_condition_operator_display }} {{ r.condition_days }} days</td>
+                    <td>{{ r.approver_1.full_name|default:"—" }}</td>
+                    <td>{{ r.approver_2.full_name|default:"—" }}</td>
+                    <td class="text-end">
+                        <form method="post" class="d-inline">{% csrf_token %}<input type="hidden" name="action" value="delete_rule"><input type="hidden" name="pk" value="{{ r.pk }}">
+                            <button class="btn btn-sm btn-danger py-0 px-2"><i class="bi bi-trash"></i></button>
+                        </form>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5" class="text-center text-muted py-4">No multiple approval rules configured yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Create Modal -->
+<div class="modal fade" id="cfgLeaveModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form method="post" class="modal-content">
+            {% csrf_token %}
+            <div class="modal-header"><h6 class="modal-title fw-bold">{% if tab == 'types' %}Create Leave Type{% else %}Create Approval Rule{% endif %}</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                {% if tab == 'types' %}
+                <input type="hidden" name="action" value="create_type">
+                <div class="mb-2"><label class="form-label small">Name</label><input type="text" name="name" class="form-control" required></div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6"><label class="form-label small">Code</label><input type="text" name="code" class="form-control" placeholder="e.g. CL" required></div>
+                    <div class="col-6"><label class="form-label small">Total Days</label><input type="number" step="0.5" name="default_days" value="12" class="form-control" required></div>
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6"><label class="form-label small">Payment</label><select name="payment_type" class="form-select"><option value="PAID">Paid</option><option value="UNPAID">Unpaid</option></select></div>
+                    <div class="col-6"><label class="form-label small">Icon Color</label><input type="color" name="color" value="#374151" class="form-control form-control-color w-100"></div>
+                </div>
+                <div class="mb-2"><label class="form-label small">Conditions</label><input type="text" name="conditions" value="None" class="form-control"></div>
+                <div class="d-flex gap-3 mt-2 small">
+                    <label><input type="checkbox" name="require_approval" checked> Require Approval</label>
+                    <label><input type="checkbox" name="carry_forward"> Carry Forward</label>
+                    <label><input type="checkbox" name="encashable"> Encashable</label>
+                </div>
+                {% else %}
+                <input type="hidden" name="action" value="create_rule">
+                <div class="mb-2"><label class="form-label small">Department</label><select name="department" class="form-select">{% for d in departments %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select></div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6"><label class="form-label small">Condition</label><select name="condition_operator" class="form-select"><option value="GT">Greater Than</option><option value="GTE">Greater or Equal</option><option value="EQ">Equal To</option></select></div>
+                    <div class="col-6"><label class="form-label small">Days</label><input type="number" name="condition_days" value="3" class="form-control"></div>
+                </div>
+                <div class="mb-2"><label class="form-label small">Level 1 Approver</label><select name="approver_1" class="form-select"><option value="">—</option>{% for e in employees %}<option value="{{ e.id }}">{{ e.full_name }}</option>{% endfor %}</select></div>
+                <div class="mb-2"><label class="form-label small">Level 2 Approver</label><select name="approver_2" class="form-select"><option value="">—</option>{% for e in employees %}<option value="{{ e.id }}">{{ e.full_name }}</option>{% endfor %}</select></div>
+                {% endif %}
+            </div>
+            <div class="modal-footer"><button type="submit" class="btn btn-sigma btn-sm">Save</button></div>
+        </form>
+    </div>
+</div>
+{% endblock %}

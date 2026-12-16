@@ -1,0 +1,105 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<h5 class="fw-bold mb-3">Policies &amp; Discipline</h5>
+
+<div class="card border-0 shadow-sm p-3">
+    <div class="d-flex flex-wrap gap-2 pb-3 mb-3 border-bottom">
+        <a href="?tab=policies" class="btn btn-sm {% if tab == 'policies' %}btn-light text-danger fw-bold border{% else %}text-muted{% endif %}">Policies</a>
+        <a href="?tab=faq" class="btn btn-sm {% if tab == 'faq' %}btn-light text-danger fw-bold border{% else %}text-muted{% endif %}">FAQ</a>
+        <a href="?tab=disciplinary" class="btn btn-sm {% if tab == 'disciplinary' %}btn-light text-danger fw-bold border{% else %}text-muted{% endif %}">Disciplinary Actions</a>
+        <a href="?tab=penalty" class="btn btn-sm {% if tab == 'penalty' %}btn-light text-danger fw-bold border{% else %}text-muted{% endif %}">Penalty</a>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold m-0">{% if tab == 'policies' %}Policies{% elif tab == 'faq' %}FAQ Categories{% elif tab == 'disciplinary' %}Disciplinary Actions{% else %}Penalties{% endif %}</h6>
+        <button class="btn btn-sm btn-sigma px-3" data-bs-toggle="modal" data-bs-target="#pdModal"><i class="bi bi-plus-lg me-1"></i> Create</button>
+    </div>
+
+    {% if tab == 'policies' %}
+    <div class="row g-3">
+        {% for p in policies %}
+        <div class="col-md-4">
+            <div class="border rounded-3 p-3 h-100 d-flex flex-column">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <h6 class="fw-bold m-0">{{ p.title }}</h6>
+                    <form method="post">{% csrf_token %}<input type="hidden" name="action" value="delete_policy"><input type="hidden" name="pk" value="{{ p.pk }}">
+                        <button class="btn btn-sm btn-danger py-0 px-2"><i class="bi bi-trash"></i></button>
+                    </form>
+                </div>
+                <p class="small text-muted flex-grow-1">{{ p.body }}</p>
+                {% if p.attachment %}<a href="{{ p.attachment.url }}" target="_blank" class="btn btn-sm w-100" style="background:#fff1f0;color:#e5533d;">View Policy</a>{% endif %}
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12 text-center text-muted py-4">No policies published yet.</div>
+        {% endfor %}
+    </div>
+    {% elif tab == 'faq' %}
+    <div class="row g-3">
+        {% for cat in faq_categories %}
+        <div class="col-md-4">
+            <div class="border rounded-3 p-3 h-100">
+                <h6 class="fw-bold">{{ cat.title }}</h6>
+                <p class="small text-muted">{{ cat.description|default:"General questions and guidelines." }}</p>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12 text-center text-muted py-4">No FAQ categories created yet.</div>
+        {% endfor %}
+    </div>
+    {% elif tab == 'disciplinary' %}
+    <div class="table-responsive">
+        <table class="table table-hover align-middle small">
+            <thead class="table-light"><tr><th>Employee</th><th>Action Taken</th><th>Login Block</th><th>Action Date</th><th>Description</th></tr></thead>
+            <tbody>
+                {% for r in disciplinary_records %}
+                <tr><td class="fw-semibold">{{ r.employee.full_name }}</td><td>{{ r.action.title }}</td><td>{% if r.action.block_option %}Yes{% else %}No{% endif %}</td><td>{{ r.start_date }}</td><td>{{ r.description }}</td></tr>
+                {% empty %}
+                <tr><td colspan="5" class="text-center text-muted py-4">No disciplinary actions recorded.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="table-responsive">
+        <table class="table table-hover align-middle small">
+            <thead class="table-light"><tr><th>Employee</th><th>Reason</th><th>Penalty Amount</th><th>Date</th><th>Notes</th></tr></thead>
+            <tbody>
+                {% for pen in penalties %}
+                <tr><td class="fw-semibold">{{ pen.employee.full_name }}</td><td>{{ pen.reason }}</td><td class="text-danger fw-bold">₹{{ pen.amount }}</td><td>{{ pen.penalty_date }}</td><td>{{ pen.notes|default:"—" }}</td></tr>
+                {% empty %}
+                <tr><td colspan="5" class="text-center text-muted py-4">No records available at the moment.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+</div>
+
+<div class="modal fade" id="pdModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form method="post" enctype="multipart/form-data" class="modal-content">
+            {% csrf_token %}
+            <div class="modal-header"><h6 class="modal-title fw-bold">Create Record</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                {% if tab == 'policies' %}
+                    <input type="hidden" name="action" value="create_policy">{{ policy_form.as_p }}
+                {% elif tab == 'faq' %}
+                    <input type="hidden" name="action" value="create_faq_cat">
+                    <div class="mb-2"><label class="form-label small">Category Title</label><input type="text" name="title" class="form-control" required></div>
+                    <div class="mb-2"><label class="form-label small">Description</label><textarea name="description" class="form-control"></textarea></div>
+                {% elif tab == 'disciplinary' %}
+                    <input type="hidden" name="action" value="create_disciplinary">{{ disciplinary_form.as_p }}
+                {% else %}
+                    <input type="hidden" name="action" value="create_penalty">
+                    <div class="mb-2"><label class="form-label small">Employee</label><select name="employee" class="form-select">{% for e in employees %}<option value="{{ e.id }}">{{ e.full_name }}</option>{% endfor %}</select></div>
+                    <div class="mb-2"><label class="form-label small">Reason</label><input type="text" name="reason" class="form-control" required></div>
+                    <div class="mb-2"><label class="form-label small">Amount (INR)</label><input type="number" step="0.01" name="amount" class="form-control" required></div>
+                    <div class="mb-2"><label class="form-label small">Date</label><input type="date" name="penalty_date" class="form-control" required></div>
+                {% endif %}
+            </div>
+            <div class="modal-footer"><button type="submit" class="btn btn-sigma btn-sm">Save</button></div>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,58 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<div class="text-muted small mb-3">HRMS &rsaquo; Payroll &rsaquo; <strong class="text-dark">Encashments &amp; Reimbursements</strong></div>
+<div class="d-flex gap-2 mb-3">
+    <a href="?tab=REIMBURSEMENT" class="btn btn-sm px-3 py-2 {% if tab == 'REIMBURSEMENT' %}bg-white border shadow-sm text-danger fw-bold{% else %}text-muted{% endif %}" style="border-radius:10px;"><span class="badge rounded-pill me-1" style="background:#e5533d;">{{ reimb_count }}</span> Reimbursements</a>
+    <a href="?tab=LEAVE_ENCASHMENT" class="btn btn-sm px-3 py-2 {% if tab == 'LEAVE_ENCASHMENT' %}bg-white border shadow-sm text-danger fw-bold{% else %}text-muted{% endif %}" style="border-radius:10px;"><span class="badge rounded-pill me-1" style="background:#e5533d;">{{ leave_enc_count }}</span> Leave Encashments</a>
+    <a href="?tab=BONUS_ENCASHMENT" class="btn btn-sm px-3 py-2 {% if tab == 'BONUS_ENCASHMENT' %}bg-white border shadow-sm text-danger fw-bold{% else %}text-muted{% endif %}" style="border-radius:10px;"><span class="badge rounded-pill me-1" style="background:#e5533d;">{{ bonus_enc_count }}</span> Bonus Encashments</a>
+</div>
+<div class="card border-0 shadow-sm p-3">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold m-0">{{ tab|title }}</h6>
+        <button class="btn btn-sm btn-sigma px-3" data-bs-toggle="modal" data-bs-target="#reimbModal"><i class="bi bi-plus-lg me-1"></i> Create</button>
+    </div>
+    <table class="table table-hover align-middle small mb-0">
+        <thead class="table-light"><tr><th>Employee</th><th>Allowance On</th><th>Title</th><th>Amount</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+        <tbody>
+            {% for r in records %}
+            <tr>
+                <td class="fw-semibold">{{ r.employee.full_name }}</td>
+                <td>{{ r.allowance_on }}</td>
+                <td>{{ r.title }}</td>
+                <td class="fw-bold">₹{{ r.amount }}</td>
+                <td><span class="badge {% if r.status == 'APPROVED' %}bg-success{% elif r.status == 'REJECTED' %}bg-danger{% else %}bg-warning text-dark{% endif %}">{{ r.get_status_display }}</span></td>
+                <td class="text-end">
+                    {% if is_admin_or_manager and r.status == 'REQUESTED' %}
+                    <form method="post" class="d-inline">{% csrf_token %}<input type="hidden" name="pk" value="{{ r.pk }}">
+                        <button name="action" value="APPROVED" class="btn btn-sm btn-success py-0 px-2"><i class="bi bi-check"></i></button>
+                        <button name="action" value="REJECTED" class="btn btn-sm btn-danger py-0 px-2"><i class="bi bi-x"></i></button>
+                    </form>
+                    {% endif %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="6" class="text-center text-muted py-4">No records available at the moment.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="modal fade" id="reimbModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form method="post" class="modal-content">
+            {% csrf_token %}<input type="hidden" name="action" value="create"><input type="hidden" name="reimb_type" value="{{ tab }}">
+            <div class="modal-header"><h6 class="modal-title fw-bold">Submit Request</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                {% if is_admin_or_manager %}<div class="mb-2"><label class="form-label small">Employee</label><select name="employee" class="form-select">{% for e in employees %}<option value="{{ e.id }}">{{ e.full_name }}</option>{% endfor %}</select></div>{% endif %}
+                <div class="mb-2"><label class="form-label small">Title</label><input type="text" name="title" class="form-control" required></div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6"><label class="form-label small">Date</label><input type="date" name="allowance_on" class="form-control" required></div>
+                    <div class="col-6"><label class="form-label small">Amount (₹)</label><input type="number" step="0.01" name="amount" class="form-control" required></div>
+                </div>
+                <div class="mb-2"><label class="form-label small">Description</label><textarea name="description" class="form-control" rows="2"></textarea></div>
+            </div>
+            <div class="modal-footer"><button type="submit" class="btn btn-sigma btn-sm">Submit</button></div>
+        </form>
+    </div>
+</div>
+{% endblock %}

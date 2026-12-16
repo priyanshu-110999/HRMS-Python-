@@ -1,0 +1,208 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<div class="text-muted small mb-2">HRMS &rsaquo; <strong class="text-dark">Attendance</strong></div>
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="fw-bold mb-1">Attendance Dashboard</h4>
+        <div class="text-muted small">{{ today|date:"l, F j, Y" }}</div>
+    </div>
+</div>
+
+<!-- 5 KPI Cards -->
+<div class="row g-3 mb-4 row-cols-2 row-cols-md-5">
+    <div class="col"><div class="kpi-card"><div class="kpi-icon mb-3" style="background:#dcfce7;color:#16a34a;"><i class="bi bi-person-check"></i></div><div class="text-muted fw-semibold" style="font-size:0.7rem;">CHECKED IN TODAY</div><h3 class="fw-bold my-1">{{ checked_in_count }}</h3></div></div>
+    <div class="col"><div class="kpi-card"><div class="kpi-icon mb-3" style="background:#e0f2fe;color:#0284c7;"><i class="bi bi-clock"></i></div><div class="text-muted fw-semibold" style="font-size:0.7rem;">ON TIME</div><h3 class="fw-bold my-1">{{ on_time_today }}</h3></div></div>
+    <div class="col"><div class="kpi-card"><div class="kpi-icon mb-3" style="background:#fef9c3;color:#ca8a04;"><i class="bi bi-exclamation-triangle"></i></div><div class="text-muted fw-semibold" style="font-size:0.7rem;">LATE ARRIVAL</div><h3 class="fw-bold my-1">{{ late_today }}</h3></div></div>
+    <div class="col"><div class="kpi-card"><div class="kpi-icon mb-3" style="background:#fee2e2;color:#ef4444;"><i class="bi bi-person-x"></i></div><div class="text-muted fw-semibold" style="font-size:0.7rem;">NOT CHECKED IN TODAY</div><h3 class="fw-bold my-1">{{ not_checked_in }}</h3></div></div>
+    <div class="col"><div class="kpi-card"><div class="kpi-icon mb-3" style="background:#fef3c7;color:#d97706;"><i class="bi bi-hourglass-split"></i></div><div class="text-muted fw-semibold" style="font-size:0.7rem;">PENDING OT REQUESTS</div><h3 class="fw-bold my-1">{{ pending_ot }}</h3></div></div>
+</div>
+
+<!-- Row 1: Daily Attendance Rate + Frequent Absentees -->
+<div class="row g-3 mb-3">
+    <div class="col-lg-8">
+        <div class="widget-card" style="border-top: 3px solid #10b981;">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div><h6 class="fw-bold m-0">Daily Attendance Rate</h6><small class="text-muted">{{ today|date:"F Y" }}</small></div>
+                <div class="small d-flex gap-3 text-muted">
+                    <span><i class="bi bi-circle-fill text-success me-1" style="font-size:0.5rem;"></i>80%+</span>
+                    <span><i class="bi bi-circle-fill text-warning me-1" style="font-size:0.5rem;"></i>50-79%</span>
+                    <span><i class="bi bi-circle-fill text-danger me-1" style="font-size:0.5rem;"></i>Below 50%</span>
+                </div>
+            </div>
+            <div style="height: 250px;"><canvas id="dailyAttChart"></canvas></div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="widget-card">
+            <h6 class="fw-bold mb-1">Frequent Absentees <span class="badge rounded-pill bg-danger ms-1">{{ absentees_count }}</span></h6>
+            <div class="text-muted small mb-3">{{ today|date:"F Y" }}</div>
+            {% for row in absentees %}
+            <div class="d-flex justify-content-between align-items-center py-2 border-bottom small">
+                <div><div class="fw-semibold">{{ row.employee.full_name }}</div><small class="text-muted">{{ row.present }}/{{ row.working }} days present</small></div>
+                <span class="badge bg-danger-subtle text-danger">{{ row.absent }}d</span>
+            </div>
+            {% empty %}
+            <p class="text-muted small text-center py-4">No frequent absentees this month.</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Row 2: Absence % (Shift-wise) + Late/Early (By Dept) + Frequent Early Departures -->
+<div class="row g-3 mb-3">
+    <div class="col-lg-4">
+        <div class="widget-card" style="border-top: 3px solid #ef4444;">
+            <h6 class="fw-bold mb-0">Absence Percentage</h6>
+            <small class="text-muted">Shift-wise &mdash; {{ today|date:"F Y" }}</small>
+            <div class="mt-3" style="height: 230px;">
+                {% if shift_labels_json != "[]" %}<canvas id="shiftAbsenceChart"></canvas>{% else %}<p class="text-muted small text-center pt-5">No shift data yet.</p>{% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="widget-card" style="border-top: 3px solid #f59e0b;">
+            <h6 class="fw-bold mb-0">Late Arrival &amp; Early Departure</h6>
+            <small class="text-muted">By department &mdash; {{ today|date:"F Y" }}</small>
+            <div class="mt-3" style="height: 230px;">
+                {% if le_dept_labels_json != "[]" %}<canvas id="lateEarlyChart"></canvas>{% else %}<p class="text-muted small text-center pt-5">No late/early records this month.</p>{% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="widget-card">
+            <h6 class="fw-bold mb-1">Frequent Early Departures <span class="badge rounded-pill bg-danger ms-1">{{ frequent_early_count }}</span></h6>
+            <div class="text-muted small mb-3">{{ today|date:"F Y" }}</div>
+            {% for row in frequent_early %}
+            <div class="d-flex justify-content-between align-items-center py-2 border-bottom small">
+                <div><div class="fw-semibold">{{ row.name }}</div><small class="text-muted">{{ row.early_days }}/{{ row.present }} days left early</small></div>
+                <span class="badge bg-warning-subtle text-warning-emphasis">{{ row.early_days }}d</span>
+            </div>
+            {% empty %}
+            <p class="text-muted small text-center py-4">No early departures this month.</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Row 3: Avg Working Hours (Full Width) -->
+<div class="row g-3 mb-3">
+    <div class="col-12">
+        <div class="widget-card" style="border-top: 3px solid #6366f1;">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div><h6 class="fw-bold m-0">Avg Working Hours</h6><small class="text-muted">By department &mdash; {{ today|date:"F Y" }}</small></div>
+                <div class="small d-flex gap-3 text-muted">
+                    <span><i class="bi bi-circle-fill text-success me-1" style="font-size:0.5rem;"></i>8h+</span>
+                    <span><i class="bi bi-circle-fill text-warning me-1" style="font-size:0.5rem;"></i>6-8h</span>
+                    <span><i class="bi bi-circle-fill text-danger me-1" style="font-size:0.5rem;"></i>Below 6h</span>
+                </div>
+            </div>
+            <div style="height: 230px;">
+                {% if avg_dept_labels_json != "[]" %}<canvas id="avgHoursChart"></canvas>{% else %}<p class="text-muted small text-center pt-5">No worked hours logged this month.</p>{% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Row 4: Overtime by Department + Hours Distribution -->
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="widget-card" style="border-top: 3px solid #3b82f6;">
+            <h6 class="fw-bold mb-0">Overtime by Department</h6>
+            <small class="text-muted">{{ today|date:"F Y" }} &mdash; Approved vs Pending hours</small>
+            <div class="mt-3" style="height: 240px;">
+                {% if ot_dept_labels_json != "[]" %}<canvas id="otDeptChart"></canvas>{% else %}<p class="text-muted small text-center pt-5">No overtime recorded this month.</p>{% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="widget-card" style="border-top: 3px solid #ef4444;">
+            <h6 class="fw-bold mb-0">Hours Distribution</h6>
+            <small class="text-muted">Pending validation hours by department</small>
+            <div class="mt-3" style="height: 240px;">
+                {% if dist_dept_labels_json != "[]" %}<canvas id="hoursDistChart"></canvas>{% else %}<p class="text-muted small text-center pt-5">No pending validation hours.</p>{% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// 1. Daily Attendance Rate
+const dailyVals = {{ day_percentages_json|safe }};
+new Chart(document.getElementById('dailyAttChart'), {
+    type: 'bar',
+    data: {
+        labels: {{ day_labels_json|safe }},
+        datasets: [{ data: dailyVals, backgroundColor: dailyVals.map(v => v >= 80 ? '#22c55e' : (v >= 50 ? '#f59e0b' : '#ef4444')), borderRadius: 4 }]
+    },
+    options: { maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: 100 } }, plugins: { legend: { display: false } } }
+});
+
+// 2. Absence Percentage (Shift-wise)
+{% if shift_labels_json != "[]" %}
+const shiftVals = {{ shift_absence_pct_json|safe }};
+new Chart(document.getElementById('shiftAbsenceChart'), {
+    type: 'bar',
+    data: {
+        labels: {{ shift_labels_json|safe }},
+        datasets: [{ label: 'Absence %', data: shiftVals, backgroundColor: shiftVals.map(v => v <= 10 ? '#22c55e' : (v <= 25 ? '#f59e0b' : '#f97316')), borderRadius: 6 }]
+    },
+    options: { maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: 100 } }, plugins: { legend: { display: false } } }
+});
+{% endif %}
+
+// 3. Late Arrival & Early Departure (Stacked)
+{% if le_dept_labels_json != "[]" %}
+new Chart(document.getElementById('lateEarlyChart'), {
+    type: 'bar',
+    data: {
+        labels: {{ le_dept_labels_json|safe }},
+        datasets: [
+            { label: 'Late Arrival', data: {{ le_late_vals_json|safe }}, backgroundColor: '#f59e0b', borderRadius: 4 },
+            { label: 'Early Departure', data: {{ le_early_vals_json|safe }}, backgroundColor: '#ef4444', borderRadius: 4 }
+        ]
+    },
+    options: { maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } } }
+});
+{% endif %}
+
+// 4. Avg Working Hours
+{% if avg_dept_labels_json != "[]" %}
+const avgVals = {{ avg_dept_vals_json|safe }};
+new Chart(document.getElementById('avgHoursChart'), {
+    type: 'bar',
+    data: {
+        labels: {{ avg_dept_labels_json|safe }},
+        datasets: [{ label: 'Avg Hours', data: avgVals, backgroundColor: avgVals.map(v => v >= 8 ? '#22c55e' : (v >= 6 ? '#f59e0b' : '#ef4444')), borderRadius: 6 }]
+    },
+    options: { maintainAspectRatio: false, scales: { y: { beginAtZero: true } }, plugins: { legend: { display: false } } }
+});
+{% endif %}
+
+// 5. Overtime by Department (Horizontal Stacked)
+{% if ot_dept_labels_json != "[]" %}
+new Chart(document.getElementById('otDeptChart'), {
+    type: 'bar',
+    data: {
+        labels: {{ ot_dept_labels_json|safe }},
+        datasets: [
+            { label: 'Approved', data: {{ ot_approved_vals_json|safe }}, backgroundColor: '#22c55e', borderRadius: 4 },
+            { label: 'Pending', data: {{ ot_pending_vals_json|safe }}, backgroundColor: '#f59e0b', borderRadius: 4 }
+        ]
+    },
+    options: { indexAxis: 'y', maintainAspectRatio: false, scales: { x: { stacked: true, beginAtZero: true }, y: { stacked: true } } }
+});
+{% endif %}
+
+// 6. Hours Distribution
+{% if dist_dept_labels_json != "[]" %}
+new Chart(document.getElementById('hoursDistChart'), {
+    type: 'bar',
+    data: {
+        labels: {{ dist_dept_labels_json|safe }},
+        datasets: [{ label: 'Pending Hours', data: {{ dist_dept_vals_json|safe }}, backgroundColor: '#f59e0b', borderRadius: 6 }]
+    },
+    options: { maintainAspectRatio: false, scales: { y: { beginAtZero: true } }, plugins: { legend: { display: false } } }
+});
+{% endif %}
+</script>
+{% endblock %}

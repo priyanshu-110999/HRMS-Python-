@@ -1,0 +1,125 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<div class="text-muted small mb-3">HRMS &rsaquo; Payroll &rsaquo; <strong class="text-dark">Configuration</strong></div>
+
+<div class="d-flex flex-wrap gap-2 mb-3">
+    <a href="?tab=structures" class="btn btn-sm px-3 py-2 {% if tab == 'structures' %}bg-white border shadow-sm text-danger fw-bold{% else %}text-muted{% endif %}" style="border-radius:10px;"><span class="badge rounded-pill me-1" style="background:#e5533d;">{{ structures|length }}</span> Salary Structures</a>
+    <a href="?tab=allowances" class="btn btn-sm px-3 py-2 {% if tab == 'allowances' %}bg-white border shadow-sm text-danger fw-bold{% else %}text-muted{% endif %}" style="border-radius:10px;"><span class="badge rounded-pill me-1" style="background:#e5533d;">{{ allowances|length }}</span> Allowances</a>
+    <a href="?tab=deductions" class="btn btn-sm px-3 py-2 {% if tab == 'deductions' %}bg-white border shadow-sm text-danger fw-bold{% else %}text-muted{% endif %}" style="border-radius:10px;"><span class="badge rounded-pill me-1" style="background:#e5533d;">{{ deductions|length }}</span> Deductions</a>
+    <a href="?tab=defaults" class="btn btn-sm px-3 py-2 {% if tab == 'defaults' %}bg-white border shadow-sm text-danger fw-bold{% else %}text-muted{% endif %}" style="border-radius:10px;"><span class="badge rounded-pill me-1" style="background:#e5533d;">11</span> System Defaults</a>
+    <a href="?tab=arrears" class="btn btn-sm px-3 py-2 {% if tab == 'arrears' %}bg-white border shadow-sm text-danger fw-bold{% else %}text-muted{% endif %}" style="border-radius:10px;"><span class="badge rounded-pill me-1" style="background:#e5533d;">{{ arrears|length }}</span> Arrears &amp; Recovery</a>
+    <a href="?tab=autogen" class="btn btn-sm px-3 py-2 {% if tab == 'autogen' %}bg-white border shadow-sm text-danger fw-bold{% else %}text-muted{% endif %}" style="border-radius:10px;"><span class="badge rounded-pill me-1" style="background:#e5533d;">{{ autogens|length }}</span> Payslip Auto Generation</a>
+</div>
+
+<div class="card border-0 shadow-sm p-3">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold m-0">{{ tab|title }}</h6>
+        {% if tab != 'defaults' %}<button class="btn btn-sm btn-sigma px-3" data-bs-toggle="modal" data-bs-target="#cfgPayModal"><i class="bi bi-plus-lg me-1"></i> Create</button>{% endif %}
+    </div>
+
+    {% if tab == 'structures' %}
+    <table class="table table-hover align-middle small mb-0">
+        <thead class="table-light"><tr><th>Title</th><th>Allowances</th><th>Deductions</th><th class="text-end">Action</th></tr></thead>
+        <tbody>
+            {% for s in structures %}
+            <tr>
+                <td class="fw-semibold">{{ s.title }}</td>
+                <td>{% for a in s.allowances.all %}<span class="badge bg-light text-dark border me-1">{{ a.code }}</span>{% endfor %}</td>
+                <td>{% for d in s.deductions.all %}<span class="badge bg-light text-dark border me-1">{{ d.code }}</span>{% endfor %}</td>
+                <td class="text-end"><form method="post">{% csrf_token %}<input type="hidden" name="action" value="delete_structure"><input type="hidden" name="pk" value="{{ s.pk }}"><button class="btn btn-sm btn-danger py-0 px-2"><i class="bi bi-trash"></i></button></form></td>
+            </tr>
+            {% empty %}<tr><td colspan="4" class="text-center text-muted py-4">No salary structures yet.</td></tr>{% endfor %}
+        </tbody>
+    </table>
+    {% elif tab == 'allowances' %}
+    <table class="table table-hover align-middle small mb-0">
+        <thead class="table-light"><tr><th>Allowance</th><th>Code</th><th>Taxable</th><th>Calculation</th><th class="text-end">Action</th></tr></thead>
+        <tbody>
+            {% for a in allowances %}
+            <tr><td class="fw-semibold">{{ a.title }}</td><td>{{ a.code }}</td><td>{% if a.is_taxable %}Yes{% else %}No{% endif %}</td><td>{{ a.amount }} ({{ a.get_calc_type_display }})</td><td class="text-end"><form method="post">{% csrf_token %}<input type="hidden" name="action" value="delete_allowance"><input type="hidden" name="pk" value="{{ a.pk }}"><button class="btn btn-sm btn-danger py-0 px-2"><i class="bi bi-trash"></i></button></form></td></tr>
+            {% empty %}<tr><td colspan="5" class="text-center text-muted py-4">No allowances yet.</td></tr>{% endfor %}
+        </tbody>
+    </table>
+    {% elif tab == 'deductions' %}
+    <table class="table table-hover align-middle small mb-0">
+        <thead class="table-light"><tr><th>Deduction</th><th>Code</th><th>Type</th><th>Calculation</th><th class="text-end">Action</th></tr></thead>
+        <tbody>
+            {% for d in deductions %}
+            <tr><td class="fw-semibold">{{ d.title }}</td><td>{{ d.code }}</td><td>{% if d.is_pretax %}Pre-Tax{% else %}Deduction{% endif %}</td><td>{{ d.amount }} ({{ d.get_calc_type_display }})</td><td class="text-end"><form method="post">{% csrf_token %}<input type="hidden" name="action" value="delete_deduction"><input type="hidden" name="pk" value="{{ d.pk }}"><button class="btn btn-sm btn-danger py-0 px-2"><i class="bi bi-trash"></i></button></form></td></tr>
+            {% empty %}<tr><td colspan="5" class="text-center text-muted py-4">No deductions yet.</td></tr>{% endfor %}
+        </tbody>
+    </table>
+    {% elif tab == 'defaults' %}
+    <table class="table table-hover align-middle small mb-0">
+        <thead class="table-light"><tr><th>Component</th><th>Type</th><th>Tax</th><th>Applies</th></tr></thead>
+        <tbody>
+            {% for name, code, ctype, tax, desc in system_defaults %}
+            <tr><td class="fw-semibold">{{ name }} <small class="text-muted">{{ code }}</small></td><td>{{ ctype }}</td><td>{{ tax }}</td><td class="text-muted">{{ desc }}</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% elif tab == 'arrears' %}
+    <table class="table table-hover align-middle small mb-0">
+        <thead class="table-light"><tr><th>Employee</th><th>Type</th><th>Title</th><th>Amount</th><th>Effective Month</th><th>Status</th></tr></thead>
+        <tbody>
+            {% for ar in arrears %}
+            <tr><td class="fw-semibold">{{ ar.employee.full_name }}</td><td>{{ ar.get_entry_type_display }}</td><td>{{ ar.title }}</td><td>₹{{ ar.amount }}</td><td>{{ ar.effective_month }}</td><td><span class="badge bg-warning text-dark">{{ ar.get_status_display }}</span></td></tr>
+            {% empty %}<tr><td colspan="6" class="text-center text-muted py-4">No records available at the moment.</td></tr>{% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <table class="table table-hover align-middle small mb-0">
+        <thead class="table-light"><tr><th>Company</th><th>Period Runs</th><th>Pay Day</th><th>Auto Generate Payslips</th></tr></thead>
+        <tbody>
+            {% for ag in autogens %}
+            <tr><td class="fw-semibold">{{ ag.company_name }}</td><td>{{ ag.period_runs }}</td><td>{{ ag.pay_day }}</td><td>{% if ag.auto_generate %}On{% else %}Off{% endif %}</td></tr>
+            {% empty %}<tr><td colspan="4" class="text-center text-muted py-4">No automation rules configured.</td></tr>{% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+</div>
+
+{% if tab != 'defaults' %}
+<div class="modal fade" id="cfgPayModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form method="post" class="modal-content">
+            {% csrf_token %}
+            <div class="modal-header"><h6 class="modal-title fw-bold">Create {{ tab|title }}</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                {% if tab == 'structures' %}
+                <input type="hidden" name="action" value="create_structure">
+                <div class="mb-2"><label class="form-label small">Title</label><input type="text" name="title" class="form-control" required></div>
+                <div class="mb-2"><label class="form-label small">Allowances</label><select name="allowances" class="form-select" multiple>{% for a in allowances %}<option value="{{ a.id }}">{{ a.title }} ({{ a.code }})</option>{% endfor %}</select></div>
+                <div class="mb-2"><label class="form-label small">Deductions</label><select name="deductions" class="form-select" multiple>{% for d in deductions %}<option value="{{ d.id }}">{{ d.title }} ({{ d.code }})</option>{% endfor %}</select></div>
+                {% elif tab == 'allowances' %}
+                <input type="hidden" name="action" value="create_allowance">
+                <div class="mb-2"><label class="form-label small">Title</label><input type="text" name="title" class="form-control" required></div>
+                <div class="row g-2 mb-2"><div class="col-6"><label class="form-label small">Code</label><input type="text" name="code" class="form-control" required></div><div class="col-6"><label class="form-label small">Amount / %</label><input type="number" step="0.01" name="amount" class="form-control" required></div></div>
+                <div class="mb-2"><label class="form-label small">Calculation</label><select name="calc_type" class="form-select"><option value="FIXED">Fixed Amount (₹)</option><option value="PERCENT_BASIC">% of Basic</option><option value="PERCENT_CTC">% of Wage</option></select></div>
+                <label class="small"><input type="checkbox" name="is_taxable" checked> Taxable</label>
+                {% elif tab == 'deductions' %}
+                <input type="hidden" name="action" value="create_deduction">
+                <div class="mb-2"><label class="form-label small">Title</label><input type="text" name="title" class="form-control" required></div>
+                <div class="row g-2 mb-2"><div class="col-6"><label class="form-label small">Code</label><input type="text" name="code" class="form-control" required></div><div class="col-6"><label class="form-label small">Amount / %</label><input type="number" step="0.01" name="amount" class="form-control" required></div></div>
+                <div class="mb-2"><label class="form-label small">Calculation</label><select name="calc_type" class="form-select"><option value="FIXED">Fixed Amount (₹)</option><option value="PERCENT_BASIC">% of Basic</option><option value="PERCENT_GROSS">% of Gross</option></select></div>
+                <label class="small"><input type="checkbox" name="is_pretax"> Pre-Tax Deduction</label>
+                {% elif tab == 'arrears' %}
+                <input type="hidden" name="action" value="create_arrear">
+                <div class="mb-2"><label class="form-label small">Employee</label><select name="employee" class="form-select">{% for e in employees %}<option value="{{ e.id }}">{{ e.full_name }}</option>{% endfor %}</select></div>
+                <div class="mb-2"><label class="form-label small">Type</label><select name="entry_type" class="form-select"><option value="ARREARS">Arrears (Payable)</option><option value="RECOVERY">Recovery (Deductible)</option></select></div>
+                <div class="mb-2"><label class="form-label small">Title</label><input type="text" name="title" class="form-control" required></div>
+                <div class="row g-2"><div class="col-6"><label class="form-label small">Amount (₹)</label><input type="number" step="0.01" name="amount" class="form-control" required></div><div class="col-6"><label class="form-label small">Effective Date</label><input type="date" name="effective_month" class="form-control" required></div></div>
+                {% else %}
+                <input type="hidden" name="action" value="create_autogen">
+                <div class="mb-2"><label class="form-label small">Company</label><input type="text" name="company_name" value="{{ company.name }}" class="form-control"></div>
+                <div class="mb-2"><label class="form-label small">Period Runs</label><input type="text" name="period_runs" value="1st (calendar month)" class="form-control"></div>
+                <div class="mb-2"><label class="form-label small">Pay Day</label><input type="text" name="pay_day" value="5 days after the period end" class="form-control"></div>
+                <label class="small"><input type="checkbox" name="auto_generate"> Auto Generate Payslips</label>
+                {% endif %}
+            </div>
+            <div class="modal-footer"><button type="submit" class="btn btn-sigma btn-sm">Save</button></div>
+        </form>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,37 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="text-muted small">HRMS &rsaquo; Recruitment &rsaquo; <strong class="text-dark">Skill Zone</strong></div>
+    <button class="btn btn-sm btn-sigma px-3" data-bs-toggle="modal" data-bs-target="#szModal"><i class="bi bi-plus-lg me-1"></i> Create Pool</button>
+</div>
+<div class="row g-3">
+    {% for z in zones %}
+    <div class="col-md-4">
+        <div class="widget-card">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <h6 class="fw-bold mb-0">{{ z.title }}</h6>
+                <form method="post">{% csrf_token %}<input type="hidden" name="action" value="delete"><input type="hidden" name="pk" value="{{ z.pk }}"><button class="btn btn-sm btn-outline-danger py-0 px-2"><i class="bi bi-trash"></i></button></form>
+            </div>
+            <p class="text-muted small">{{ z.description|default:"Talent pool for future openings." }}</p>
+            <div class="small fw-semibold mb-1">Candidates ({{ z.candidates.count }})</div>
+            {% for c in z.candidates.all %}<span class="badge bg-light text-dark border me-1 mb-1">{{ c.name }}</span>{% empty %}<span class="text-muted small">None</span>{% endfor %}
+        </div>
+    </div>
+    {% empty %}<div class="col-12 text-center text-muted py-5">No skill zones created yet.</div>{% endfor %}
+</div>
+
+<div class="modal fade" id="szModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form method="post" class="modal-content">
+            {% csrf_token %}<input type="hidden" name="action" value="create">
+            <div class="modal-header"><h6 class="modal-title fw-bold">Create Skill Zone</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <div class="mb-2"><label class="form-label small">Title</label><input type="text" name="title" class="form-control" placeholder="e.g. Python Developers" required></div>
+                <div class="mb-2"><label class="form-label small">Candidates</label><select name="candidates" class="form-select" multiple>{% for c in candidates %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select></div>
+                <div class="mb-2"><label class="form-label small">Description</label><textarea name="description" class="form-control" rows="2"></textarea></div>
+            </div>
+            <div class="modal-footer"><button type="submit" class="btn btn-sigma btn-sm">Save</button></div>
+        </form>
+    </div>
+</div>
+{% endblock %}

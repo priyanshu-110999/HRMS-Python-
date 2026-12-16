@@ -1,0 +1,61 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="text-muted small">HRMS &rsaquo; Recruitment &rsaquo; <strong class="text-dark">Candidates</strong></div>
+    <div class="d-flex gap-2">
+        <form method="get"><input type="text" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Search candidate..."></form>
+        <button class="btn btn-sm btn-sigma px-3" data-bs-toggle="modal" data-bs-target="#candModal"><i class="bi bi-plus-lg me-1"></i> Add Candidate</button>
+    </div>
+</div>
+<div class="card border-0 shadow-sm p-3">
+    <table class="table table-hover align-middle small mb-0">
+        <thead class="table-light"><tr><th>Candidate</th><th>Recruitment</th><th>Stage</th><th>Source</th><th>Rating</th><th>Resume</th><th class="text-end">Actions</th></tr></thead>
+        <tbody>
+            {% for c in candidates %}
+            <tr>
+                <td><div class="fw-semibold">{{ c.name }}</div><small class="text-muted">{{ c.email }} {% if c.mobile %}| {{ c.mobile }}{% endif %}</small></td>
+                <td>{{ c.recruitment.title }}</td>
+                <td><span class="badge bg-light text-dark border">{{ c.stage.stage|default:"Unassigned" }}</span></td>
+                <td>{{ c.get_referral_source_display }}</td>
+                <td class="text-warning">{% for i in "12345" %}{% if forloop.counter <= c.rating %}★{% else %}☆{% endif %}{% endfor %}</td>
+                <td>{% if c.resume %}<a href="{{ c.resume.url }}" target="_blank" class="btn btn-sm btn-outline-secondary py-0 px-2"><i class="bi bi-file-earmark-pdf"></i></a>{% else %}—{% endif %}</td>
+                <td class="text-end">
+                    {% if not c.converted_employee %}
+                    <form method="post" class="d-inline">{% csrf_token %}<input type="hidden" name="action" value="convert_employee"><input type="hidden" name="pk" value="{{ c.pk }}"><button class="btn btn-sm btn-success py-0 px-2" title="Convert to Employee"><i class="bi bi-person-plus"></i> Hire</button></form>
+                    {% else %}
+                    <span class="badge bg-success-subtle text-success">Employee ({{ c.converted_employee.employee_id }})</span>
+                    {% endif %}
+                    <form method="post" class="d-inline">{% csrf_token %}<input type="hidden" name="action" value="delete"><input type="hidden" name="pk" value="{{ c.pk }}"><button class="btn btn-sm btn-danger py-0 px-2"><i class="bi bi-trash"></i></button></form>
+                </td>
+            </tr>
+            {% empty %}<tr><td colspan="7" class="text-center text-muted py-4">No candidates added yet.</td></tr>{% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="modal fade" id="candModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form method="post" enctype="multipart/form-data" class="modal-content">
+            {% csrf_token %}<input type="hidden" name="action" value="create">
+            <div class="modal-header"><h6 class="modal-title fw-bold">Add Candidate</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <div class="mb-2"><label class="form-label small">Full Name</label><input type="text" name="name" class="form-control" required></div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6"><label class="form-label small">Email</label><input type="email" name="email" class="form-control" required></div>
+                    <div class="col-6"><label class="form-label small">Mobile</label><input type="text" name="mobile" class="form-control"></div>
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6"><label class="form-label small">Job Opening</label><select name="recruitment" class="form-select" required>{% for r in recruitments %}<option value="{{ r.id }}">{{ r.title }}</option>{% endfor %}</select></div>
+                    <div class="col-6"><label class="form-label small">Stage</label><select name="stage" class="form-select">{% for st in stages %}<option value="{{ st.id }}">{{ st.stage }}</option>{% endfor %}</select></div>
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6"><label class="form-label small">Source</label><select name="referral_source" class="form-select"><option value="application">Direct Application</option><option value="referral">Employee Referral</option><option value="linkedin">LinkedIn</option><option value="naukri">Naukri / Job Portal</option></select></div>
+                    <div class="col-6"><label class="form-label small">Rating (0-5)</label><input type="number" name="rating" min="0" max="5" value="3" class="form-control"></div>
+                </div>
+                <div class="mb-2"><label class="form-label small">Resume (PDF/DOC)</label><input type="file" name="resume" class="form-control"></div>
+            </div>
+            <div class="modal-footer"><button type="submit" class="btn btn-sigma btn-sm">Save Candidate</button></div>
+        </form>
+    </div>
+</div>
+{% endblock %}

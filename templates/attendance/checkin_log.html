@@ -1,0 +1,35 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<div class="text-muted small mb-3">HRMS &rsaquo; Attendance &rsaquo; <strong class="text-dark">Check-in / Check-out Log</strong></div>
+<div class="card border-0 shadow-sm p-3">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold m-0">Check-in / Check-out Log</h6>
+        <form method="get"><input type="text" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Search employee..."></form>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle small mb-0">
+            <thead class="table-light"><tr><th>Employee</th><th>Attendance Date</th><th>Check In</th><th>Check Out</th><th>Duration (Mins)</th>{% if is_admin %}<th class="text-end">Actions</th>{% endif %}</tr></thead>
+            <tbody>
+                {% for log in logs %}
+                <tr class="{% if not log.clock_out %}table-warning{% endif %}">
+                    <td class="fw-semibold">{{ log.employee.full_name }} ({{ log.employee.employee_id }})</td>
+                    <td>{{ log.attendance_date }}</td>
+                    <td>{{ log.clock_in|date:"H:i:s" }}</td>
+                    <td>{{ log.clock_out|date:"H:i:s"|default:"None" }}</td>
+                    <td>{{ log.duration_minutes }} min(s)</td>
+                    {% if is_admin %}
+                    <td class="text-end">
+                        <form method="post" class="d-inline">{% csrf_token %}<input type="hidden" name="pk" value="{{ log.pk }}">
+                            <button class="btn btn-sm btn-danger py-0 px-2"><i class="bi bi-trash"></i></button>
+                        </form>
+                    </td>
+                    {% endif %}
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="text-center text-muted py-4">No check-in/check-out activity logged yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

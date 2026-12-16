@@ -1,0 +1,788 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<style>
+  .sigma-top-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+  .sigma-filter-drawer {
+    border: 1px solid #f1d5d2;
+    border-radius: 12px;
+    background: #ffffff;
+    box-shadow: 0 6px 18px rgba(166, 35, 40, 0.06);
+  }
+  .sigma-table-card {
+    border: 1px solid #f1d5d2;
+    border-radius: 14px;
+    background: #ffffff;
+    box-shadow: 0 6px 20px rgba(166, 35, 40, 0.06);
+    overflow: visible;
+  }
+  .sigma-table-wrap {
+    overflow-x: auto;
+    border-radius: 14px;
+  }
+  .sigma-table {
+    border-collapse: collapse;
+    width: 100%;
+  }
+  .sigma-table thead th,
+  .sigma-table tbody td {
+    border-right: 1px solid #f0d7d3;
+    border-bottom: 1px solid #f0d7d3;
+    padding: 0.45rem 0.55rem;
+    font-size: 0.8rem;
+    white-space: nowrap;
+  }
+  .sigma-table thead th:last-child,
+  .sigma-table tbody td:last-child {
+    border-right: none;
+  }
+  .sigma-table tbody tr:last-child td {
+    border-bottom: none;
+  }
+  .sigma-table thead th {
+    background: linear-gradient(90deg, #fff5f3 0%, #fffaf0 100%);
+    color: #5c1619;
+    font-weight: 700;
+    font-size: 0.72rem;
+    padding: 0.5rem 0.55rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    border-bottom: 2px solid #f3c6c2;
+    cursor: grab;
+    user-select: none;
+  }
+  .sigma-table thead th.no-drag {
+    cursor: default;
+  }
+  .sigma-table thead th.drag-over {
+    outline: 2px dashed #a62328;
+    background: #fdece8;
+  }
+  .sigma-table tbody tr:hover {
+    background-color: #fff8f6;
+  }
+  .emp-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.78rem;
+    color: #ffffff;
+    background: linear-gradient(135deg, #a62328 0%, #f7941d 100%);
+    flex-shrink: 0;
+  }
+  .emp-grid-card {
+    border: 1px solid #f1d5d2;
+    border-radius: 14px;
+    background: #ffffff;
+    box-shadow: 0 4px 14px rgba(166, 35, 40, 0.05);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .emp-grid-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(166, 35, 40, 0.1);
+  }
+  .pill-dept {
+    background: #fdece8;
+    color: #a62328;
+    border: 1px solid #f6c8be;
+    font-weight: 600;
+  }
+  .pill-mgr {
+    background: #fff4e5;
+    color: #b45309;
+    border: 1px solid #fed7aa;
+    font-weight: 600;
+  }
+  .pill-shift {
+    background: #eff6ff;
+    color: #1d4ed8;
+    border: 1px solid #bfdbfe;
+    font-weight: 600;
+  }
+  .sigma-action-strip {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 4px;
+    border-radius: 10px;
+    background: #fffdfb;
+    border: 1px solid #f1d9d5;
+  }
+  .sigma-act-btn {
+    width: 25px;
+    height: 25px;
+    padding: 0;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.74rem;
+    line-height: 1;
+    background: #ffffff;
+    transition: transform 0.12s ease, background-color 0.12s ease;
+  }
+  .sigma-act-btn:hover {
+    transform: translateY(-1px);
+  }
+  .col-customizer-btn {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border-radius: 7px;
+    border: 1px solid #d1d5db;
+    background: #ffffff;
+    color: #374151;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .col-customizer-btn:hover {
+    border-color: #a62328;
+    color: #a62328;
+    background: #fff5f3;
+  }
+  .col-popover-panel {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 6px);
+    width: 270px;
+    z-index: 1060;
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.16);
+    padding: 12px;
+    display: none;
+  }
+  .col-popover-panel.open {
+    display: block;
+  }
+  .col-drag-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 8px;
+    border-radius: 8px;
+    background: #fffdfb;
+    border: 1px solid #f3e4e1;
+    margin-bottom: 5px;
+    cursor: grab;
+    font-size: 0.82rem;
+  }
+  .col-drag-item.drag-over {
+    border-color: #a62328;
+    background: #fdece8;
+  }
+  .page-item.active .page-link {
+    background-color: #a62328;
+    border-color: #a62328;
+    color: #fff;
+  }
+  .page-link {
+    color: #a62328;
+  }
+</style>
+
+<div class="container-fluid px-0">
+  <!-- Single Header Row: Title on Left + Individual Right-Aligned Controls -->
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <h1 class="h4 fw-bold mb-0" style="color: #a62328;">Employees</h1>
+
+    <div class="sigma-top-controls ms-auto">
+      <!-- 1. Search Bar -->
+      <form method="get" id="topSearchForm" class="d-inline-flex align-items-center m-0">
+        <input type="hidden" name="department" value="{{ selected_dept }}">
+        <input type="hidden" name="shift" value="{{ selected_shift }}">
+        <input type="hidden" name="work_type" value="{{ selected_work_type }}">
+        <input type="hidden" name="status" value="{{ selected_status }}">
+        <input type="hidden" name="per_page" value="{{ per_page }}">
+        <div class="input-group input-group-sm" style="width: 240px;">
+          <input type="text" name="q" value="{{ query }}" class="form-control border-end-0" placeholder="Search...">
+          <button type="submit" class="btn btn-outline-secondary bg-white border-start-0 text-muted" title="Search">
+            <i class="bi bi-search"></i>
+          </button>
+        </div>
+      </form>
+
+      <!-- 2. Table View & 3. Grid View Buttons -->
+      <div class="btn-group btn-group-sm" role="group" aria-label="View mode">
+        <button type="button" id="viewListBtn" class="btn btn-sigma active" title="Table View">
+          <i class="bi bi-list-ul"></i>
+        </button>
+        <button type="button" id="viewGridBtn" class="btn btn-outline-secondary bg-white" title="Grid View">
+          <i class="bi bi-grid"></i>
+        </button>
+      </div>
+
+      <!-- 4. Filter Button -->
+      <button class="btn btn-sm {% if selected_dept or selected_shift or selected_work_type or selected_status != 'active' or per_page != 10 %}btn-sigma{% else %}btn-outline-secondary bg-white{% endif %}"
+              type="button" data-bs-toggle="collapse" data-bs-target="#employeeFilterDrawer"
+              aria-expanded="false" aria-controls="employeeFilterDrawer">
+        <i class="bi bi-funnel me-1"></i>Filter
+      </button>
+
+      <!-- 5. Actions Dropdown -->
+      <div class="dropdown">
+        <button class="btn btn-sm btn-outline-secondary bg-white dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+          <i class="bi bi-gear me-1"></i>Actions
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+          <li>
+            <button type="submit" form="bulkEmployeeForm" name="bulk_action" value="update" class="dropdown-item small">
+              <i class="bi bi-arrow-repeat me-2 text-primary"></i>Bulk Update Dept/Shift
+            </button>
+          </li>
+          <li>
+            <button type="submit" form="bulkEmployeeForm" name="bulk_action" value="archive" class="dropdown-item small">
+              <i class="bi bi-archive me-2 text-secondary"></i>Archive Selected
+            </button>
+          </li>
+          <li>
+            <button type="submit" form="bulkEmployeeForm" name="bulk_action" value="unarchive" class="dropdown-item small">
+              <i class="bi bi-arrow-counterclockwise me-2 text-success"></i>Un-archive Selected
+            </button>
+          </li>
+          <li>
+            <button type="submit" form="bulkEmployeeForm" name="bulk_action" value="reset_password" class="dropdown-item small">
+              <i class="bi bi-key me-2 text-info"></i>Reset Password (Welcome@123)
+            </button>
+          </li>
+          <li>
+            <button type="submit" form="bulkEmployeeForm" name="bulk_action" value="send_invitation" class="dropdown-item small">
+              <i class="bi bi-envelope me-2 text-success"></i>Send Invitation Mail
+            </button>
+          </li>
+          <li><a class="dropdown-item small" href="{% url 'employees:export_csv' %}"><i class="bi bi-download me-2 text-dark"></i>Export CSV</a></li>
+          <li><hr class="dropdown-divider"></li>
+          <li>
+            <button type="submit" form="bulkEmployeeForm" name="bulk_action" value="delete"
+                    onclick="return confirm('Delete selected employees?');" class="dropdown-item small text-danger">
+              <i class="bi bi-trash me-2"></i>Delete Selected
+            </button>
+          </li>
+        </ul>
+      </div>
+
+      <!-- 6. Create Button -->
+      <a href="{% url 'employees:create' %}" class="btn btn-sm btn-sigma">
+        <i class="bi bi-plus-lg me-1"></i>Create
+      </a>
+    </div>
+  </div>
+
+  <!-- Collapsible Filter Panel (Existing Filters + Rows Selector Inside) -->
+  <div class="collapse mb-3" id="employeeFilterDrawer">
+    <div class="sigma-filter-drawer p-3">
+      <form method="get" class="row g-2 align-items-end">
+        <input type="hidden" name="q" value="{{ query }}">
+        <div class="col-12 col-sm-6 col-md-2">
+          <label class="form-label small fw-semibold mb-1">Department</label>
+          <select name="department" class="form-select form-select-sm">
+            <option value="">All Departments</option>
+            {% for d in departments %}
+            <option value="{{ d.id }}" {% if selected_dept == d.id|stringformat:"s" %}selected{% endif %}>{{ d.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-12 col-sm-6 col-md-2">
+          <label class="form-label small fw-semibold mb-1">Shift</label>
+          <select name="shift" class="form-select form-select-sm">
+            <option value="">All Shifts</option>
+            {% for s in shifts %}
+            <option value="{{ s.id }}" {% if selected_shift == s.id|stringformat:"s" %}selected{% endif %}>{{ s.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-12 col-sm-6 col-md-2">
+          <label class="form-label small fw-semibold mb-1">Work Type</label>
+          <select name="work_type" class="form-select form-select-sm">
+            <option value="">All Types</option>
+            {% for wt in work_types %}
+            <option value="{{ wt.id }}" {% if selected_work_type == wt.id|stringformat:"s" %}selected{% endif %}>{{ wt.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-12 col-sm-6 col-md-2">
+          <label class="form-label small fw-semibold mb-1">Status</label>
+          <select name="status" class="form-select form-select-sm">
+            <option value="active" {% if selected_status == "active" or not selected_status %}selected{% endif %}>Active</option>
+            <option value="archived" {% if selected_status == "archived" %}selected{% endif %}>Archived</option>
+            <option value="all" {% if selected_status == "all" %}selected{% endif %}>All</option>
+          </select>
+        </div>
+        <div class="col-12 col-sm-6 col-md-2">
+          <label class="form-label small fw-semibold mb-1">Rows Per Page</label>
+          <select name="per_page" class="form-select form-select-sm">
+            {% for opt in per_page_options %}
+            <option value="{{ opt }}" {% if per_page == opt %}selected{% endif %}>{{ opt }} rows</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-12 col-md-2 d-flex gap-1">
+          <button type="submit" class="btn btn-sm btn-sigma w-100">Apply</button>
+          <a href="{% url 'employees:list' %}" class="btn btn-sm btn-outline-secondary">Reset</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Bulk Form + Table / Grid Views -->
+  <form method="post" action="{% url 'employees:bulk_update' %}" id="bulkEmployeeForm">
+    {% csrf_token %}
+    <input type="hidden" name="bulk_action" value="update">
+
+    <!-- TABLE VIEW -->
+    <div class="sigma-table-card" id="employeeListView">
+      <div class="sigma-table-wrap">
+        <table class="table sigma-table align-middle mb-0" id="sigmaEmployeeTable">
+          <thead>
+            <tr id="sigmaHeaderRow">
+              <th class="no-drag text-center" style="width: 40px; min-width: 40px;" data-fixed="true">
+                <input type="checkbox" id="selectAllEmp" class="form-check-input">
+              </th>
+              <th data-col-key="employee" draggable="true">Employee</th>
+              <th data-col-key="email" draggable="true">Email</th>
+              <th data-col-key="phone" draggable="true">Phone</th>
+              <th data-col-key="employee_id" draggable="true">Employee ID</th>
+              <th data-col-key="job_position" draggable="true">Job Position</th>
+              <th data-col-key="department" draggable="true">Department</th>
+              <th data-col-key="shift" draggable="true">Shift</th>
+              <th data-col-key="reporting_manager" draggable="true">Reporting Manager</th>
+              <th class="no-drag text-end position-relative" data-fixed="true">
+                <div class="d-inline-flex align-items-center justify-content-end gap-2">
+                  <span>Actions</span>
+                  <button type="button" id="toggleColPopoverBtn" class="col-customizer-btn" title="Customize columns" aria-label="Customize columns">
+                    <i class="bi bi-sliders2-vertical"></i>
+                  </button>
+                </div>
+
+                <div id="colCustomizerPopover" class="col-popover-panel text-start" onclick="event.stopPropagation();">
+                  <div class="d-flex align-items-center justify-content-between mb-1">
+                    <span class="fw-bold small text-dark">Columns</span>
+                    <span class="badge bg-light text-dark border" id="colCountBadge">8/8</span>
+                  </div>
+                  <div class="text-muted mb-2" style="font-size: 0.72rem;">Show, hide, or drag to reorder</div>
+                  <input type="text" id="colSearchInput" class="form-control form-control-sm mb-2" placeholder="Search columns...">
+                  <div class="form-check mb-2 pb-1 border-bottom">
+                    <input class="form-check-input" type="checkbox" id="selectAllColsCheck" checked>
+                    <label class="form-check-label small fw-semibold" for="selectAllColsCheck">Select All</label>
+                  </div>
+                  <div id="colDraggableList"></div>
+                  <div class="text-muted mt-2 pt-1 border-top" style="font-size: 0.7rem;">
+                    <i class="bi bi-grip-vertical me-1"></i>Drag rows to reorder columns
+                  </div>
+                </div>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for emp in page_obj.object_list %}
+            {% with wi=emp.work_info %}
+            <tr>
+              <td data-cell-key="checkbox" class="text-center" style="width: 40px; min-width: 40px;">
+                <input type="checkbox" name="employee_ids" value="{{ emp.pk }}" class="form-check-input row-check">
+              </td>
+              <td data-cell-key="employee">
+                <div class="d-flex align-items-center gap-2">
+                  <span class="emp-avatar">{{ emp.first_name|slice:":1" }}{{ emp.last_name|slice:":1" }}</span>
+                  <div>
+                    <a href="{% url 'employees:detail' emp.pk %}" class="fw-semibold text-decoration-none text-dark">
+                      {{ emp.first_name }} {{ emp.last_name }}
+                    </a>
+                  </div>
+                </div>
+              </td>
+              <td data-cell-key="email" class="small text-muted">{{ emp.email|default:"-" }}</td>
+              <td data-cell-key="phone" class="small">{{ emp.phone|default:"-" }}</td>
+              <td data-cell-key="employee_id" class="small fw-semibold">{{ emp.employee_id }}</td>
+              <td data-cell-key="job_position" class="small fw-semibold text-dark">
+                {% if wi and wi.job_position %}
+                  {{ wi.job_position.name }}
+                {% else %}
+                  <span class="text-muted">Unassigned</span>
+                {% endif %}
+              </td>
+              <td data-cell-key="department" class="small text-dark">
+                {% if wi and wi.department %}{{ wi.department.name }}{% else %}<span class="text-muted">Unassigned</span>{% endif %}
+              </td>
+              <td data-cell-key="shift" class="small text-dark">
+                {% if wi and wi.shift %}{{ wi.shift.name }}{% else %}<span class="text-muted">Unassigned</span>{% endif %}
+              </td>
+              <td data-cell-key="reporting_manager" class="small text-dark">
+                {% if wi and wi.reporting_manager %}{{ wi.reporting_manager.first_name }} {{ wi.reporting_manager.last_name }}{% else %}<span class="text-muted">Top / Unassigned</span>{% endif %}
+              </td>
+              <td data-cell-key="actions" class="text-end">
+                <div class="sigma-action-strip">
+                  <a href="{% url 'employees:detail' emp.pk %}" class="btn btn-outline-primary sigma-act-btn" title="View Profile" aria-label="View Profile">
+                    <i class="bi bi-eye"></i>
+                  </a>
+                  <a href="{% url 'employees:edit' emp.pk %}" class="btn btn-outline-warning sigma-act-btn" title="Edit Employee" aria-label="Edit Employee">
+                    <i class="bi bi-pencil-square"></i>
+                  </a>
+                  <button type="submit" name="employee_ids" value="{{ emp.pk }}" formaction="{% url 'employees:bulk_update' %}"
+                          onclick="this.form.bulk_action.value='reset_password';"
+                          class="btn btn-outline-info sigma-act-btn" title="Reset Password (Welcome@123)" aria-label="Reset Password">
+                    <i class="bi bi-key"></i>
+                  </button>
+                  <button type="submit" name="employee_ids" value="{{ emp.pk }}" formaction="{% url 'employees:bulk_update' %}"
+                          onclick="this.form.bulk_action.value='send_invitation';"
+                          class="btn btn-outline-success sigma-act-btn" title="Send Invitation / Mail" aria-label="Send Invitation Mail">
+                    <i class="bi bi-envelope"></i>
+                  </button>
+                  <button type="submit" name="employee_ids" value="{{ emp.pk }}" formaction="{% url 'employees:bulk_update' %}"
+                          onclick="this.form.bulk_action.value='{% if emp.is_active %}archive{% else %}unarchive{% endif %}';"
+                          class="btn btn-outline-secondary sigma-act-btn" title="{% if emp.is_active %}Archive Employee{% else %}Un-archive Employee{% endif %}" aria-label="Archive Status">
+                    <i class="bi {% if emp.is_active %}bi-archive{% else %}bi-arrow-counterclockwise{% endif %}"></i>
+                  </button>
+                  <button type="submit" name="employee_ids" value="{{ emp.pk }}" formaction="{% url 'employees:bulk_update' %}"
+                          onclick="this.form.bulk_action.value='delete'; return confirm('Delete {{ emp.first_name }} {{ emp.last_name }}?');"
+                          class="btn btn-outline-danger sigma-act-btn" title="Delete Employee" aria-label="Delete Employee">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+            {% endwith %}
+            {% empty %}
+            <tr>
+              <td colspan="10" class="text-center py-5 text-muted">No employees match the current filter.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- GRID CARD VIEW (Toggled via Grid Button) -->
+    <div id="employeeGridView" class="d-none">
+      <div class="row g-3">
+        {% for emp in page_obj.object_list %}
+        {% with wi=emp.work_info %}
+        <div class="col-12 col-sm-6 col-lg-4 col-xl-3">
+          <div class="emp-grid-card p-3 h-100 d-flex flex-column justify-content-between">
+            <div>
+              <div class="d-flex align-items-start justify-content-between gap-2 mb-2">
+                <div class="d-flex align-items-center gap-2">
+                  <span class="emp-avatar">{{ emp.first_name|slice:":1" }}{{ emp.last_name|slice:":1" }}</span>
+                  <div>
+                    <a href="{% url 'employees:detail' emp.pk %}" class="fw-bold text-decoration-none text-dark d-block">
+                      {{ emp.first_name }} {{ emp.last_name }}
+                    </a>
+                    <span class="small text-muted">{{ emp.employee_id }}</span>
+                  </div>
+                </div>
+                <input type="checkbox" name="employee_ids" value="{{ emp.pk }}" class="form-check-input">
+              </div>
+
+              <div class="small text-muted mb-1"><i class="bi bi-envelope me-1"></i>{{ emp.email|default:"-" }}</div>
+              <div class="small text-muted mb-2"><i class="bi bi-telephone me-1"></i>{{ emp.phone|default:"-" }}</div>
+
+              <div class="d-flex flex-wrap gap-1 mb-2">
+                {% if wi and wi.department %}
+                <span class="badge rounded-pill pill-dept">{{ wi.department.name }}</span>
+                {% endif %}
+                {% if wi and wi.shift %}
+                <span class="badge rounded-pill pill-shift">{{ wi.shift.name }}</span>
+                {% endif %}
+              </div>
+
+              <div class="small fw-semibold text-dark mb-1">
+                {% if wi and wi.job_position %}{{ wi.job_position.name }}{% else %}Unassigned Role{% endif %}
+              </div>
+              <div class="small">
+                {% if wi and wi.reporting_manager %}
+                <span class="badge rounded-pill pill-mgr"><i class="bi bi-person-badge me-1"></i>{{ wi.reporting_manager.first_name }} {{ wi.reporting_manager.last_name }}</span>
+                {% else %}
+                <span class="badge bg-light text-muted border">Top / Unassigned</span>
+                {% endif %}
+              </div>
+            </div>
+
+            <div class="pt-2 mt-3 border-top d-flex justify-content-end">
+              <div class="sigma-action-strip">
+                <a href="{% url 'employees:detail' emp.pk %}" class="btn btn-outline-primary sigma-act-btn" title="View Profile"><i class="bi bi-eye"></i></a>
+                <a href="{% url 'employees:edit' emp.pk %}" class="btn btn-outline-warning sigma-act-btn" title="Edit"><i class="bi bi-pencil-square"></i></a>
+                <button type="submit" name="employee_ids" value="{{ emp.pk }}" formaction="{% url 'employees:bulk_update' %}"
+                        onclick="this.form.bulk_action.value='reset_password';" class="btn btn-outline-info sigma-act-btn" title="Reset Password"><i class="bi bi-key"></i></button>
+                <button type="submit" name="employee_ids" value="{{ emp.pk }}" formaction="{% url 'employees:bulk_update' %}"
+                        onclick="this.form.bulk_action.value='send_invitation';" class="btn btn-outline-success sigma-act-btn" title="Send Mail"><i class="bi bi-envelope"></i></button>
+                <button type="submit" name="employee_ids" value="{{ emp.pk }}" formaction="{% url 'employees:bulk_update' %}"
+                        onclick="this.form.bulk_action.value='delete'; return confirm('Delete {{ emp.first_name }} {{ emp.last_name }}?');"
+                        class="btn btn-outline-danger sigma-act-btn" title="Delete"><i class="bi bi-trash"></i></button>
+              </div>
+            </div>
+          </div>
+        </div>
+        {% endwith %}
+        {% empty %}
+        <div class="col-12 text-center py-5 text-muted">No employees match the current filter.</div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Pagination Footer -->
+    {% if paginator.num_pages > 1 %}
+    <div class="d-flex flex-wrap align-items-center justify-content-end gap-2 mt-3">
+      <nav aria-label="Employee pagination">
+        <ul class="pagination pagination-sm mb-0">
+          {% if page_obj.has_previous %}
+          <li class="page-item">
+            <a class="page-link" href="?page={{ page_obj.previous_page_number }}&per_page={{ per_page }}&q={{ query }}&department={{ selected_dept }}&shift={{ selected_shift }}&work_type={{ selected_work_type }}&status={{ selected_status }}">Previous</a>
+          </li>
+          {% else %}
+          <li class="page-item disabled"><span class="page-link">Previous</span></li>
+          {% endif %}
+
+          {% for num in paginator.page_range %}
+            {% if page_obj.number == num %}
+            <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+            {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+            <li class="page-item">
+              <a class="page-link" href="?page={{ num }}&per_page={{ per_page }}&q={{ query }}&department={{ selected_dept }}&shift={{ selected_shift }}&work_type={{ selected_work_type }}&status={{ selected_status }}">{{ num }}</a>
+            </li>
+            {% endif %}
+          {% endfor %}
+
+          {% if page_obj.has_next %}
+          <li class="page-item">
+            <a class="page-link" href="?page={{ page_obj.next_page_number }}&per_page={{ per_page }}&q={{ query }}&department={{ selected_dept }}&shift={{ selected_shift }}&work_type={{ selected_work_type }}&status={{ selected_status }}">Next</a>
+          </li>
+          {% else %}
+          <li class="page-item disabled"><span class="page-link">Next</span></li>
+          {% endif %}
+        </ul>
+      </nav>
+    </div>
+    {% endif %}
+  </form>
+</div>
+
+<script>
+(function () {
+  // 1. Select All Checkboxes
+  const selectAll = document.getElementById("selectAllEmp");
+  if (selectAll) {
+    selectAll.addEventListener("change", function () {
+      document.querySelectorAll(".row-check").forEach(cb => {
+        cb.checked = selectAll.checked;
+      });
+    });
+  }
+
+  // 2. Table vs Grid View Toggle
+  const listBtn = document.getElementById("viewListBtn");
+  const gridBtn = document.getElementById("viewGridBtn");
+  const listView = document.getElementById("employeeListView");
+  const gridView = document.getElementById("employeeGridView");
+  const VIEW_KEY = "sigma_emp_view_mode";
+
+  function setViewMode(mode) {
+    if (!listView || !gridView || !listBtn || !gridBtn) return;
+    if (mode === "grid") {
+      listView.classList.add("d-none");
+      gridView.classList.remove("d-none");
+      gridBtn.classList.remove("btn-outline-secondary", "bg-white");
+      gridBtn.classList.add("btn-sigma", "active");
+      listBtn.classList.remove("btn-sigma", "active");
+      listBtn.classList.add("btn-outline-secondary", "bg-white");
+    } else {
+      gridView.classList.add("d-none");
+      listView.classList.remove("d-none");
+      listBtn.classList.remove("btn-outline-secondary", "bg-white");
+      listBtn.classList.add("btn-sigma", "active");
+      gridBtn.classList.remove("btn-sigma", "active");
+      gridBtn.classList.add("btn-outline-secondary", "bg-white");
+    }
+    try { localStorage.setItem(VIEW_KEY, mode); } catch (e) {}
+  }
+
+  if (listBtn && gridBtn) {
+    listBtn.addEventListener("click", () => setViewMode("list"));
+    gridBtn.addEventListener("click", () => setViewMode("grid"));
+    try {
+      const savedMode = localStorage.getItem(VIEW_KEY);
+      if (savedMode === "grid") setViewMode("grid");
+    } catch (e) {}
+  }
+
+  // 3. Column Show/Hide & Drag Reorder Popover
+  const toggleBtn = document.getElementById("toggleColPopoverBtn");
+  const popover = document.getElementById("colCustomizerPopover");
+  const dragList = document.getElementById("colDraggableList");
+  const colSearch = document.getElementById("colSearchInput");
+  const selectAllCols = document.getElementById("selectAllColsCheck");
+  const colCountBadge = document.getElementById("colCountBadge");
+  const table = document.getElementById("sigmaEmployeeTable");
+
+  if (!table || !toggleBtn || !popover || !dragList) return;
+
+  const STORAGE_KEY = "sigma_emp_cols_v1";
+  const defaultCols = [
+    { key: "employee", label: "Employee", visible: true },
+    { key: "email", label: "Email", visible: true },
+    { key: "phone", label: "Phone", visible: true },
+    { key: "employee_id", label: "Employee ID", visible: true },
+    { key: "job_position", label: "Job Position", visible: true },
+    { key: "department", label: "Department", visible: true },
+    { key: "shift", label: "Shift", visible: true },
+    { key: "reporting_manager", label: "Reporting Manager", visible: true }
+  ];
+
+  function loadCols() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      if (Array.isArray(saved) && saved.length) {
+        const map = new Map(saved.map(c => [c.key, c]));
+        const merged = saved.filter(c => defaultCols.some(d => d.key === c.key));
+        defaultCols.forEach(d => {
+          if (!map.has(d.key)) merged.push(d);
+        });
+        return merged;
+      }
+    } catch (e) {}
+    return defaultCols.map(c => ({ ...c }));
+  }
+
+  let colState = loadCols();
+
+  function saveCols() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(colState)); } catch (e) {}
+  }
+
+  function applyTableLayout() {
+    const theadRow = table.querySelector("thead tr");
+    const actionTh = theadRow.querySelector('th[data-fixed="true"]:last-child');
+    const thMap = new Map();
+    theadRow.querySelectorAll("th[data-col-key]").forEach(th => thMap.set(th.getAttribute("data-col-key"), th));
+
+    const orderedKeys = colState.map(c => c.key);
+    const visMap = new Map(colState.map(c => [c.key, c.visible]));
+
+    orderedKeys.forEach(key => {
+      const th = thMap.get(key);
+      if (th) {
+        theadRow.insertBefore(th, actionTh);
+        th.style.display = visMap.get(key) ? "" : "none";
+      }
+    });
+
+    table.querySelectorAll("tbody tr").forEach(tr => {
+      const lastTd = tr.querySelector('td[data-cell-key="actions"]');
+      if (!lastTd) return;
+      const tdMap = new Map();
+      tr.querySelectorAll("td[data-cell-key]").forEach(td => tdMap.set(td.getAttribute("data-cell-key"), td));
+      orderedKeys.forEach(key => {
+        const td = tdMap.get(key);
+        if (td) {
+          tr.insertBefore(td, lastTd);
+          td.style.display = visMap.get(key) ? "" : "none";
+        }
+      });
+    });
+
+    const visibleCount = colState.filter(c => c.visible).length;
+    if (colCountBadge) colCountBadge.textContent = `${visibleCount}/${colState.length}`;
+    if (selectAllCols) selectAllCols.checked = visibleCount === colState.length;
+    saveCols();
+  }
+
+  function renderPopoverList() {
+    const q = (colSearch ? colSearch.value : "").trim().toLowerCase();
+    dragList.innerHTML = "";
+    colState.forEach((col, idx) => {
+      if (q && !col.label.toLowerCase().includes(q)) return;
+      const item = document.createElement("div");
+      item.className = "col-drag-item";
+      item.draggable = true;
+
+      const left = document.createElement("div");
+      left.className = "d-flex align-items-center gap-2";
+      left.innerHTML = `<i class="bi bi-grip-vertical text-muted"></i><span>${col.label}</span>`;
+
+      const chk = document.createElement("input");
+      chk.type = "checkbox";
+      chk.className = "form-check-input m-0";
+      chk.checked = col.visible;
+      chk.addEventListener("change", () => {
+        col.visible = chk.checked;
+        applyTableLayout();
+      });
+
+      item.appendChild(left);
+      item.appendChild(chk);
+
+      item.addEventListener("dragstart", e => e.dataTransfer.setData("text/plain", String(idx)));
+      item.addEventListener("dragover", e => { e.preventDefault(); item.classList.add("drag-over"); });
+      item.addEventListener("dragleave", () => item.classList.remove("drag-over"));
+      item.addEventListener("drop", e => {
+        e.preventDefault();
+        item.classList.remove("drag-over");
+        const fromIdx = parseInt(e.dataTransfer.getData("text/plain"), 10);
+        if (!isNaN(fromIdx) && fromIdx !== idx) {
+          const [moved] = colState.splice(fromIdx, 1);
+          colState.splice(idx, 0, moved);
+          renderPopoverList();
+          applyTableLayout();
+        }
+      });
+
+      dragList.appendChild(item);
+    });
+  }
+
+  toggleBtn.addEventListener("click", function (e) {
+    e.stopPropagation();
+    popover.classList.toggle("open");
+    if (popover.classList.contains("open")) renderPopoverList();
+  });
+
+  document.addEventListener("click", () => popover.classList.remove("open"));
+  if (colSearch) colSearch.addEventListener("input", renderPopoverList);
+  if (selectAllCols) {
+    selectAllCols.addEventListener("change", () => {
+      const checked = selectAllCols.checked;
+      colState.forEach(c => { c.visible = checked; });
+      renderPopoverList();
+      applyTableLayout();
+    });
+  }
+
+  let draggedThKey = null;
+  table.querySelectorAll("thead th[data-col-key]").forEach(th => {
+    th.addEventListener("dragstart", () => { draggedThKey = th.getAttribute("data-col-key"); });
+    th.addEventListener("dragover", e => { e.preventDefault(); th.classList.add("drag-over"); });
+    th.addEventListener("dragleave", () => th.classList.remove("drag-over"));
+    th.addEventListener("drop", e => {
+      e.preventDefault();
+      th.classList.remove("drag-over");
+      const targetKey = th.getAttribute("data-col-key");
+      if (draggedThKey && targetKey && draggedThKey !== targetKey) {
+        const fromIdx = colState.findIndex(c => c.key === draggedThKey);
+        const toIdx = colState.findIndex(c => c.key === targetKey);
+        if (fromIdx !== -1 && toIdx !== -1) {
+          const [moved] = colState.splice(fromIdx, 1);
+          colState.splice(toIdx, 0, moved);
+          renderPopoverList();
+          applyTableLayout();
+        }
+      }
+      draggedThKey = null;
+    });
+  });
+
+  renderPopoverList();
+  applyTableLayout();
+})();
+</script>
+{% endblock %}

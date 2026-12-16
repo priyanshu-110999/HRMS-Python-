@@ -1,0 +1,110 @@
+{% if view_mode == 'card' %}
+<div class="row g-3">
+    {% for emp in employees %}
+    {% with wi=emp.work_info %}
+    <div class="col-md-6 col-xl-4">
+        <div class="card border shadow-sm p-3 h-100">
+            <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                <div class="d-flex align-items-center gap-2">
+                    <input type="checkbox" class="form-check-input emp-row-check" name="employee_ids" value="{{ emp.pk }}">
+                    <span class="badge bg-light text-dark border">{{ emp.employee_id }}</span>
+                </div>
+                <span class="badge {% if emp.is_active %}bg-success-subtle text-success border border-success-subtle{% else %}bg-secondary-subtle text-secondary border{% endif %}">
+                    {% if emp.is_active %}Active{% else %}Archived{% endif %}
+                </span>
+            </div>
+            <div class="d-flex align-items-center gap-3 mb-2">
+                {% if emp.avatar %}
+                <img src="{{ emp.avatar.url }}" alt="{{ emp.full_name }}" class="rounded-circle object-fit-cover border" style="width:42px;height:42px;">
+                {% else %}
+                <div class="rounded-circle bg-dark text-white d-flex align-items-center justify-content-center fw-bold small" style="width:42px;height:42px;">
+                    {{ emp.first_name|slice:":1" }}{{ emp.last_name|slice:":1" }}
+                </div>
+                {% endif %}
+                <div>
+                    <a href="{% url 'employees:detail' emp.pk %}" class="fw-semibold text-decoration-none text-dark d-block">{{ emp.full_name }}</a>
+                    <div class="text-muted small">{{ emp.email }}</div>
+                </div>
+            </div>
+            <div class="small text-muted mb-3">
+                <div><strong>Position:</strong> {{ wi.job_position.title|default:"?" }}</div>
+                <div><strong>Department:</strong> {{ wi.department.name|default:"?" }}</div>
+                <div><strong>Shift:</strong> {{ wi.shift.name|default:"?" }} &middot; <strong>Work Type:</strong> {{ wi.work_type.name|default:"?" }}</div>
+            </div>
+            <div class="mt-auto pt-2 border-top d-flex justify-content-end gap-1">
+                <a href="{% url 'employees:edit' emp.pk %}" class="emp-dir-btn act-edit" title="Edit"><i class="bi bi-pencil-square"></i></a>
+                <a href="{% url 'employees:detail' emp.pk %}?tab=documents" class="emp-dir-btn act-docs" title="Documents"><i class="bi bi-file-earmark-text"></i></a>
+                <a href="{% url 'employees:detail' emp.pk %}" class="emp-dir-btn act-view" title="View"><i class="bi bi-eye"></i></a>
+                <button type="button" class="emp-dir-btn act-del single-archive-btn" data-emp-id="{{ emp.pk }}" title="Archive"><i class="bi bi-trash3"></i></button>
+            </div>
+        </div>
+    </div>
+    {% endwith %}
+    {% empty %}
+    <div class="col-12"><div class="card border shadow-sm p-4 text-center text-muted">No employees found.</div></div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="card border shadow-sm overflow-visible">
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover align-middle small mb-0 emp-dir-table">
+            <thead>
+                <tr>
+                    <th style="width:38px;" class="text-center"><input type="checkbox" class="form-check-input" id="selectAllRows"></th>
+                    <th><a href="?q={{ query }}&department={{ selected_dept }}&shift={{ selected_shift }}&status={{ selected_status }}&view={{ view_mode }}&sort=employee&dir={% if sort_by == 'employee' and sort_dir == 'asc' %}desc{% else %}asc{% endif %}" class="text-decoration-none text-dark">&#8645; Employee</a></th>
+                    <th><a href="?q={{ query }}&department={{ selected_dept }}&shift={{ selected_shift }}&status={{ selected_status }}&view={{ view_mode }}&sort=email&dir={% if sort_by == 'email' and sort_dir == 'asc' %}desc{% else %}asc{% endif %}" class="text-decoration-none text-dark">Email</a></th>
+                    <th>Phone</th>
+                    <th><a href="?q={{ query }}&department={{ selected_dept }}&shift={{ selected_shift }}&status={{ selected_status }}&view={{ view_mode }}&sort=employee_id&dir={% if sort_by == 'employee_id' and sort_dir == 'asc' %}desc{% else %}asc{% endif %}" class="text-decoration-none text-dark">&#8645; Employee ID</a></th>
+                    <th><a href="?q={{ query }}&department={{ selected_dept }}&shift={{ selected_shift }}&status={{ selected_status }}&view={{ view_mode }}&sort=job_position&dir={% if sort_by == 'job_position' and sort_dir == 'asc' %}desc{% else %}asc{% endif %}" class="text-decoration-none text-dark">&#8645; Job Position</a></th>
+                    <th><a href="?q={{ query }}&department={{ selected_dept }}&shift={{ selected_shift }}&status={{ selected_status }}&view={{ view_mode }}&sort=department&dir={% if sort_by == 'department' and sort_dir == 'asc' %}desc{% else %}asc{% endif %}" class="text-decoration-none text-dark">&#8645; Department</a></th>
+                    <th>Shift</th>
+                    <th>Work Type</th>
+                    <th>Reporting Manager</th>
+                    <th class="text-center">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for emp in employees %}
+                {% with wi=emp.work_info %}
+                <tr>
+                    <td class="text-center"><input type="checkbox" class="form-check-input emp-row-check" name="employee_ids" value="{{ emp.pk }}"></td>
+                    <td>
+                        <div class="d-flex align-items-center gap-2">
+                            {% if emp.avatar %}
+                            <img src="{{ emp.avatar.url }}" alt="{{ emp.full_name }}" class="rounded-circle object-fit-cover border" style="width:26px;height:26px;">
+                            {% else %}
+                            <span class="rounded-circle bg-dark text-white d-inline-flex align-items-center justify-content-center fw-bold" style="width:26px;height:26px;font-size:0.68rem;">
+                                {{ emp.first_name|slice:":1" }}{{ emp.last_name|slice:":1" }}
+                            </span>
+                            {% endif %}
+                            <a href="{% url 'employees:detail' emp.pk %}" class="fw-semibold text-decoration-none text-dark text-truncate" style="max-width:155px;">{{ emp.full_name }}</a>
+                        </div>
+                    </td>
+                    <td class="text-truncate" style="max-width:140px;">{{ emp.email }}</td>
+                    <td>{{ emp.phone|default:"None" }}</td>
+                    <td class="fw-medium">{{ emp.employee_id }}</td>
+                    <td class="text-truncate" style="max-width:140px;">{{ wi.job_position.title|default:"?" }}</td>
+                    <td class="text-truncate" style="max-width:125px;">{{ wi.department.name|default:"?" }}</td>
+                    <td class="text-truncate" style="max-width:105px;">{{ wi.shift.name|default:"?" }}</td>
+                    <td class="text-truncate" style="max-width:105px;">{{ wi.work_type.name|default:"?" }}</td>
+                    <td class="text-truncate" style="max-width:125px;">{{ wi.reporting_manager.full_name|default:"?" }}</td>
+                    <td class="text-center text-nowrap">
+                        <div class="d-inline-flex align-items-center gap-1">
+                            <a href="{% url 'employees:edit' emp.pk %}" class="emp-dir-btn act-edit" title="Edit"><i class="bi bi-pencil-square"></i></a>
+                            <a href="{% url 'employees:detail' emp.pk %}?tab=documents" class="emp-dir-btn act-docs" title="Documents"><i class="bi bi-file-earmark-text"></i></a>
+                            <a href="{% url 'employees:detail' emp.pk %}" class="emp-dir-btn act-view" title="View"><i class="bi bi-eye"></i></a>
+                            <button type="button" class="emp-dir-btn act-del single-archive-btn" data-emp-id="{{ emp.pk }}" title="Archive"><i class="bi bi-trash3"></i></button>
+                        </div>
+                    </td>
+                </tr>
+                {% endwith %}
+                {% empty %}
+                <tr>
+                    <td colspan="11" class="text-center text-muted py-4">No employees match your filter.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}

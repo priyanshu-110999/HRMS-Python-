@@ -1,0 +1,36 @@
+﻿from django.contrib import admin
+from .models import (
+    ActionType,
+    BonusPoint,
+    Department,
+    DisciplinaryAction,
+    DocumentRequest,
+    Employee,
+    EmployeeBankDetails,
+    EmployeeDocument,
+    EmployeeNote,
+    EmployeeShift,
+    EmployeeTag,
+    EmployeeWorkInfo,
+    JobPosition,
+    Policy,
+    WorkType,
+)
+
+admin.site.register([
+    Department,
+    JobPosition,
+    EmployeeShift,
+    WorkType,
+    Employee,
+    EmployeeWorkInfo,
+    EmployeeBankDetails,
+    EmployeeDocument,
+    EmployeeTag,
+    EmployeeNote,
+    ActionType,
+    DisciplinaryAction,
+    Policy,
+    DocumentRequest,
+    BonusPoint,
+])

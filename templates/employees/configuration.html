@@ -1,0 +1,106 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<div class="text-muted small mb-3">HRMS &rsaquo; Employee &rsaquo; <strong class="text-dark">Configuration</strong></div>
+
+<div class="card border-0 shadow-sm p-3">
+    <div class="d-flex flex-wrap gap-2 pb-3 mb-3 border-bottom small">
+        <a href="?tab=shift" class="btn btn-sm {% if tab == 'shift' %}btn-light text-danger fw-bold border{% else %}text-muted{% endif %}">Shift</a>
+        <a href="?tab=schedule" class="btn btn-sm {% if tab == 'schedule' %}btn-light text-danger fw-bold border{% else %}text-muted{% endif %}">Shift Schedule</a>
+        <a href="?tab=rot_shift" class="btn btn-sm {% if tab == 'rot_shift' %}btn-light text-danger fw-bold border{% else %}text-muted{% endif %}">Rotating Shift</a>
+        <a href="?tab=work_type" class="btn btn-sm {% if tab == 'work_type' %}btn-light text-danger fw-bold border{% else %}text-muted{% endif %}">Work Type</a>
+        <a href="?tab=rot_wt" class="btn btn-sm {% if tab == 'rot_wt' %}btn-light text-danger fw-bold border{% else %}text-muted{% endif %}">Rotating Work Type</a>
+        <a href="?tab=emp_type" class="btn btn-sm {% if tab == 'emp_type' %}btn-light text-danger fw-bold border{% else %}text-muted{% endif %}">Employee Type</a>
+        <a href="?tab=tags" class="btn btn-sm {% if tab == 'tags' %}btn-light text-danger fw-bold border{% else %}text-muted{% endif %}">Employee Tags</a>
+        <a href="?tab=custom_fields" class="btn btn-sm {% if tab == 'custom_fields' %}btn-light text-danger fw-bold border{% else %}text-muted{% endif %}">Additional Info Fields</a>
+        <a href="?tab=action_type" class="btn btn-sm {% if tab == 'action_type' %}btn-light text-danger fw-bold border{% else %}text-muted{% endif %}">Disciplinary Action Type</a>
+        <a href="?tab=org" class="btn btn-sm {% if tab == 'org' %}btn-light text-danger fw-bold border{% else %}text-muted{% endif %}">Departments &amp; Positions</a>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold m-0 text-capitalize">{{ tab|cut:"_" }} Settings</h6>
+        <button class="btn btn-sm btn-sigma px-3" data-bs-toggle="modal" data-bs-target="#cfgModal"><i class="bi bi-plus-lg me-1"></i> Create</button>
+    </div>
+
+    {% if tab == 'shift' %}
+        <table class="table table-hover small"><thead class="table-light"><tr><th>Shift</th><th>Start - End</th><th>Grace Time</th><th>Min Hours</th></tr></thead>
+        <tbody>{% for s in shifts %}<tr><td class="fw-semibold">{{ s.name }}</td><td>{{ s.start_time }} - {{ s.end_time }}</td><td>{{ s.grace_period_minutes }} mins</td><td>{{ s.minimum_work_hours }} hrs</td></tr>{% endfor %}</tbody></table>
+    {% elif tab == 'schedule' %}
+        {% for s in shifts %}
+        <div class="border rounded-3 mb-2">
+            <div class="bg-light px-3 py-2 fw-bold small"><span class="badge rounded-pill bg-danger me-2">{{ s.schedules.count }}</span> {{ s.name }}</div>
+            <table class="table table-sm mb-0 small"><thead class="table-light"><tr><th>Day</th><th>Start Time</th><th>End Time</th><th>Min Working Hours</th><th>Auto Check Out</th></tr></thead>
+            <tbody>{% for sc in s.schedules.all %}<tr><td>{{ sc.get_day_display }}</td><td>{{ sc.start_time }}</td><td>{{ sc.end_time }}</td><td>{{ sc.minimum_working_hours }}</td><td>{% if sc.auto_checkout %}Yes{% else %}No{% endif %}</td></tr>{% empty %}<tr><td colspan="5" class="text-muted">No day schedules configured.</td></tr>{% endfor %}</tbody></table>
+        </div>
+        {% endfor %}
+    {% elif tab == 'rot_shift' %}
+        <table class="table table-hover small"><thead class="table-light"><tr><th>Title</th><th>Shift 1</th><th>Shift 2</th></tr></thead>
+        <tbody>{% for r in rotating_shifts %}<tr><td class="fw-semibold">{{ r.title }}</td><td>{{ r.shift_1.name }}</td><td>{{ r.shift_2.name }}</td></tr>{% endfor %}</tbody></table>
+    {% elif tab == 'work_type' %}
+        <table class="table table-hover small"><thead class="table-light"><tr><th>Work Type</th><th>Company</th></tr></thead>
+        <tbody>{% for w in work_types %}<tr><td class="fw-semibold">{{ w.name }}</td><td>{{ company.name }}</td></tr>{% endfor %}</tbody></table>
+    {% elif tab == 'rot_wt' %}
+        <table class="table table-hover small"><thead class="table-light"><tr><th>Title</th><th>Work Type 1</th><th>Work Type 2</th></tr></thead>
+        <tbody>{% for r in rotating_work_types %}<tr><td class="fw-semibold">{{ r.title }}</td><td>{{ r.work_type_1.name }}</td><td>{{ r.work_type_2.name }}</td></tr>{% endfor %}</tbody></table>
+    {% elif tab == 'emp_type' %}
+        <table class="table table-hover small"><thead class="table-light"><tr><th>Employee Type</th></tr></thead>
+        <tbody>{% for et in employee_types %}<tr><td class="fw-semibold">{{ et.name }}</td></tr>{% endfor %}</tbody></table>
+    {% elif tab == 'tags' %}
+        <table class="table table-hover small"><thead class="table-light"><tr><th>Title</th><th>Color</th></tr></thead>
+        <tbody>{% for t in tags %}<tr><td class="fw-semibold">{{ t.title }}</td><td><span class="d-inline-block rounded-circle" style="width:16px;height:16px;background:{{ t.color }};"></span></td></tr>{% endfor %}</tbody></table>
+    {% elif tab == 'custom_fields' %}
+        <table class="table table-hover small"><thead class="table-light"><tr><th>Field Label</th><th>Type</th><th>Required</th></tr></thead>
+        <tbody>{% for f in custom_fields %}<tr><td class="fw-semibold">{{ f.label }}</td><td>{{ f.get_field_type_display }}</td><td>{% if f.is_required %}Yes{% else %}No{% endif %}</td></tr>{% empty %}<tr><td colspan="3" class="text-center text-muted py-4">No additional fields defined yet.</td></tr>{% endfor %}</tbody></table>
+    {% elif tab == 'action_type' %}
+        <table class="table table-hover small"><thead class="table-light"><tr><th>Title</th><th>Type</th><th>Login Block</th></tr></thead>
+        <tbody>{% for a in action_types %}<tr><td class="fw-semibold">{{ a.title }}</td><td>{{ a.get_action_type_display }}</td><td>{% if a.block_option %}Yes{% else %}No{% endif %}</td></tr>{% endfor %}</tbody></table>
+    {% else %}
+        <div class="row g-3">
+            <div class="col-md-6"><h6>Departments</h6><ul class="list-group small">{% for d in departments %}<li class="list-group-item">{{ d.name }} ({{ d.code }})</li>{% endfor %}</ul></div>
+            <div class="col-md-6"><h6>Job Positions</h6><ul class="list-group small">{% for p in positions %}<li class="list-group-item">{{ p.title }} — {{ p.department.name }}</li>{% endfor %}</ul></div>
+        </div>
+    {% endif %}
+</div>
+
+<div class="modal fade" id="cfgModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form method="post" class="modal-content">
+            {% csrf_token %}
+            <div class="modal-header"><h6 class="modal-title fw-bold">Create Configuration Item</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                {% if tab == 'shift' %}<input type="hidden" name="action" value="create_shift">{{ shift_form.as_p }}
+                {% elif tab == 'schedule' %}
+                    <input type="hidden" name="action" value="create_schedule">
+                    <div class="mb-2"><label class="form-label small">Shift</label><select name="shift" class="form-select">{% for s in shifts %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select></div>
+                    <div class="mb-2"><label class="form-label small">Day</label><select name="day" class="form-select"><option value="MON">Monday</option><option value="TUE">Tuesday</option><option value="WED">Wednesday</option><option value="THU">Thursday</option><option value="FRI">Friday</option><option value="SAT">Saturday</option></select></div>
+                    <div class="mb-2"><label class="form-label small">Start Time</label><input type="time" name="start_time" value="09:00" class="form-control"></div>
+                    <div class="mb-2"><label class="form-label small">End Time</label><input type="time" name="end_time" value="18:00" class="form-control"></div>
+                    <div class="mb-2"><label class="form-label small">Minimum Working Hours</label><input type="text" name="minimum_working_hours" value="08:15" class="form-control"></div>
+                {% elif tab == 'rot_shift' %}
+                    <input type="hidden" name="action" value="create_rot_shift">
+                    <div class="mb-2"><label class="form-label small">Title</label><input type="text" name="title" class="form-control" required></div>
+                    <div class="mb-2"><label class="form-label small">Shift 1</label><select name="shift_1" class="form-select">{% for s in shifts %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select></div>
+                    <div class="mb-2"><label class="form-label small">Shift 2</label><select name="shift_2" class="form-select">{% for s in shifts %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select></div>
+                {% elif tab == 'work_type' %}<input type="hidden" name="action" value="create_work_type"><div class="mb-2"><label class="form-label small">Work Type Name</label><input type="text" name="name" class="form-control" required></div>
+                {% elif tab == 'rot_wt' %}
+                    <input type="hidden" name="action" value="create_rot_wt">
+                    <div class="mb-2"><label class="form-label small">Title</label><input type="text" name="title" class="form-control" required></div>
+                    <div class="mb-2"><label class="form-label small">Work Type 1</label><select name="work_type_1" class="form-select">{% for w in work_types %}<option value="{{ w.id }}">{{ w.name }}</option>{% endfor %}</select></div>
+                    <div class="mb-2"><label class="form-label small">Work Type 2</label><select name="work_type_2" class="form-select">{% for w in work_types %}<option value="{{ w.id }}">{{ w.name }}</option>{% endfor %}</select></div>
+                {% elif tab == 'emp_type' %}<input type="hidden" name="action" value="create_emp_type"><div class="mb-2"><label class="form-label small">Employee Type</label><input type="text" name="name" class="form-control" required></div>
+                {% elif tab == 'tags' %}
+                    <input type="hidden" name="action" value="create_tag">
+                    <div class="mb-2"><label class="form-label small">Tag Title</label><input type="text" name="title" class="form-control" required></div>
+                    <div class="mb-2"><label class="form-label small">Badge Color</label><input type="color" name="color" value="#e5533d" class="form-control form-control-color"></div>
+                {% elif tab == 'custom_fields' %}
+                    <input type="hidden" name="action" value="create_custom_field">
+                    <div class="mb-2"><label class="form-label small">Field Label</label><input type="text" name="label" class="form-control" required></div>
+                    <div class="mb-2"><label class="form-label small">Field Type</label><select name="field_type" class="form-select"><option value="TEXT">Text</option><option value="NUMBER">Number</option><option value="DATE">Date</option><option value="BOOLEAN">Yes/No</option></select></div>
+                {% elif tab == 'action_type' %}<input type="hidden" name="action" value="create_action_type">{{ action_type_form.as_p }}
+                {% else %}<input type="hidden" name="action" value="create_dept">{{ dept_form.as_p }}
+                {% endif %}
+            </div>
+            <div class="modal-footer"><button type="submit" class="btn btn-sigma btn-sm">Save</button></div>
+        </form>
+    </div>
+</div>
+{% endblock %}

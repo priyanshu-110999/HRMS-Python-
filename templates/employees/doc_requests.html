@@ -1,0 +1,29 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="fw-bold m-0">Document Requests</h4>
+    <a href="{% url 'employees:list' %}" class="btn btn-sm btn-outline-secondary">Back to Employees</a>
+</div>
+<div class="row g-3">
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm p-3">
+            <h6 class="fw-bold">Request Document from Employees</h6>
+            <form method="post">{% csrf_token %}{{ form.as_p }}<button class="btn btn-sm btn-sigma">Send Request</button></form>
+        </div>
+    </div>
+    <div class="col-md-8">
+        <div class="card border-0 shadow-sm p-3">
+            <h6 class="fw-bold mb-3">Active Document Requests</h6>
+            {% for req in requests %}
+            <div class="border-bottom py-2">
+                <div class="fw-bold">{{ req.title }} <span class="badge bg-secondary ms-1">{{ req.get_format_display }}</span></div>
+                <div class="small text-muted">{{ req.description }}</div>
+                <div class="small mt-1">Assigned to: <strong>{{ req.employees.count }} employee(s)</strong></div>
+            </div>
+            {% empty %}
+            <p class="text-muted small mb-0">No document requests created yet.</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

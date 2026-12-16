@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="text-muted small mb-3">HRMS &rsaquo; Employee &rsaquo; <strong class="text-dark">Requests</strong></div>
+
+<div class="card border-0 shadow-sm p-3">
+    <div class="d-flex flex-wrap gap-2 pb-3 mb-3 border-bottom">
+        <a href="?tab=shift_requests" class="btn btn-sm {% if tab == 'shift_requests' %}btn-light text-danger fw-bold border{% else %}text-muted{% endif %}">Shift Requests</a>
+        <a href="?tab=shift_allocations" class="btn btn-sm {% if tab == 'shift_allocations' %}btn-light text-danger fw-bold border{% else %}text-muted{% endif %}">Shift Allocations</a>
+        <a href="?tab=work_type" class="btn btn-sm {% if tab == 'work_type' %}btn-light text-danger fw-bold border{% else %}text-muted{% endif %}">Work Type Requests</a>
+        <a href="?tab=documents" class="btn btn-sm {% if tab == 'documents' %}btn-light text-danger fw-bold border{% else %}text-muted{% endif %}">Document Requests</a>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h6 class="fw-bold mb-0">
+                {% if tab == 'shift_requests' %}Shift Requests{% elif tab == 'shift_allocations' %}Shift Allocations{% elif tab == 'work_type' %}Work Type Requests{% else %}Document Requests{% endif %}
+            </h6>
+            <small class="text-muted">Submit and manage approval workflows.</small>
+        </div>
+        <button class="btn btn-sm btn-sigma px-3" data-bs-toggle="modal" data-bs-target="#createReqModal"><i class="bi bi-plus-lg me-1"></i> Create</button>
+    </div>
+
+    {% if tab == 'shift_requests' or tab == 'shift_allocations' %}
+    <div class="table-responsive">
+        <table class="table table-hover align-middle small">
+            <thead class="table-light"><tr><th>Employee</th><th>Requested Shift</th><th>Previous Shift</th><th>Requested Date</th><th>Requested Till</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody>
+                {% if tab == 'shift_requests' %}
+                    {% for r in shift_requests %}
+                    <tr>
+                        <td class="fw-semibold">{{ r.employee.full_name }} ({{ r.employee.employee_id }})</td>
+                        <td>{{ r.requested_shift.name }}</td>
+                        <td>{{ r.previous_shift.name|default:"—" }}</td>
+                        <td>{{ r.start_date }}</td>
+                        <td>{{ r.end_date|default:"—" }}</td>
+                        <td><span class="badge {% if r.status == 'APPROVED' %}bg-success{% elif r.status == 'CANCELED' %}bg-danger{% else %}bg-warning text-dark{% endif %}">{{ r.get_status_display }}</span></td>
+                        <td>
+                            <form method="post" class="d-inline">{% csrf_token %}<input type="hidden" name="action" value="update_shift_request"><input type="hidden" name="pk" value="{{ r.pk }}">
+                                <button name="status" value="APPROVED" class="btn btn-sm btn-success py-0 px-2"><i class="bi bi-check"></i></button>
+                                <button name="status" value="CANCELED" class="btn btn-sm btn-danger py-0 px-2"><i class="bi bi-x"></i></button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="7" class="text-center text-muted py-4">No shift requests yet.</td></tr>
+                    {% endfor %}
+                {% else %}
+                    {% for r in shift_allocations %}
+                    <tr>
+                        <td class="fw-semibold">{{ r.employee.full_name }} ({{ r.employee.employee_id }})</td>
+                        <td>{{ r.requested_shift.name }}</td>
+                        <td>{{ r.previous_shift.name|default:"—" }}</td>
+                        <td>{{ r.start_date }}</td>
+                        <td>{{ r.end_date|default:"—" }}</td>
+                        <td><span class="badge {% if r.status == 'APPROVED' %}bg-success{% elif r.status == 'CANCELED' %}bg-danger{% else %}bg-warning text-dark{% endif %}">{{ r.get_status_display }}</span></td>
+                        <td>
+                            <form method="post" class="d-inline">{% csrf_token %}<input type="hidden" name="action" value="update_shift_request"><input type="hidden" name="pk" value="{{ r.pk }}">
+                                <button name="status" value="APPROVED" class="btn btn-sm btn-success py-0 px-2"><i class="bi bi-check"></i></button>
+                                <button name="status" value="CANCELED" class="btn btn-sm btn-danger py-0 px-2"><i class="bi bi-x"></i></button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="7" class="text-center text-muted py-4">No shift allocations yet.</td></tr>
+                    {% endfor %}
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+    {% elif tab == 'work_type' %}
+    <div class="table-responsive">
+        <table class="table table-hover align-middle small">
+            <thead class="table-light"><tr><th>Employee</th><th>Requested Work Type</th><th>Previous Work Type</th><th>Requested Date</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody>
+                {% for r in wt_requests %}
+                <tr>
+                    <td class="fw-semibold">{{ r.employee.full_name }}</td>
+                    <td>{{ r.requested_work_type.name }}</td>
+                    <td>{{ r.previous_work_type.name|default:"—" }}</td>
+                    <td>{{ r.start_date }}</td>
+                    <td><span class="badge {% if r.status == 'APPROVED' %}bg-success{% elif r.status == 'CANCELED' %}bg-danger{% else %}bg-warning text-dark{% endif %}">{{ r.get_status_display }}</span></td>
+                    <td>
+                        <form method="post" class="d-inline">{% csrf_token %}<input type="hidden" name="action" value="update_wt_request"><input type="hidden" name="pk" value="{{ r.pk }}">
+                            <button name="status" value="APPROVED" class="btn btn-sm btn-success py-0 px-2"><i class="bi bi-check"></i></button>
+                            <button name="status" value="CANCELED" class="btn btn-sm btn-danger py-0 px-2"><i class="bi bi-x"></i></button>
+                        </form>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="text-center text-muted py-4">No work type requests yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="table-responsive">
+        <table class="table table-hover align-middle small">
+            <thead class="table-light"><tr><th>Document Title</th><th>Format</th><th>Max Size</th><th>Assigned Employees</th></tr></thead>
+            <tbody>
+                {% for d in doc_requests %}
+                <tr><td class="fw-semibold">{{ d.title }}</td><td>{{ d.get_format_display }}</td><td>{{ d.max_size_mb }} MB</td><td>{{ d.employees.count }} employee(s)</td></tr>
+                {% empty %}
+                <tr><td colspan="4" class="text-center text-muted py-4">No document requests created yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+</div>
+
+<div class="modal fade" id="createReqModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form method="post" class="modal-content">
+            {% csrf_token %}
+            <div class="modal-header"><h6 class="modal-title fw-bold">New Request</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                {% if tab == 'documents' %}
+                    <input type="hidden" name="action" value="create_doc_request">{{ doc_form.as_p }}
+                {% elif tab == 'work_type' %}
+                    <input type="hidden" name="action" value="create_wt_request">
+                    <div class="mb-2"><label class="form-label small">Employee</label><select name="employee" class="form-select">{% for e in employees %}<option value="{{ e.id }}">{{ e.full_name }}</option>{% endfor %}</select></div>
+                    <div class="mb-2"><label class="form-label small">Requested Work Type</label><select name="requested_work_type" class="form-select">{% for w in work_types %}<option value="{{ w.id }}">{{ w.name }}</option>{% endfor %}</select></div>
+                    <div class="mb-2"><label class="form-label small">Requested Date</label><input type="date" name="start_date" class="form-control" required></div>
+                {% else %}
+                    <input type="hidden" name="action" value="create_shift_request">
+                    <input type="hidden" name="is_allocation" value="{% if tab == 'shift_allocations' %}1{% else %}0{% endif %}">
+                    <div class="mb-2"><label class="form-label small">Employee</label><select name="employee" class="form-select">{% for e in employees %}<option value="{{ e.id }}">{{ e.full_name }}</option>{% endfor %}</select></div>
+                    <div class="mb-2"><label class="form-label small">Requested Shift</label><select name="requested_shift" class="form-select">{% for s in shifts %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select></div>
+                    <div class="mb-2"><label class="form-label small">Requested Date</label><input type="date" name="start_date" class="form-control" required></div>
+                    <div class="mb-2"><label class="form-label small">Requested Till</label><input type="date" name="end_date" class="form-control"></div>
+                {% endif %}
+            </div>
+            <div class="modal-footer"><button type="submit" class="btn btn-sigma btn-sm">Submit</button></div>
+        </form>
+    </div>
+</div>
+{% endblock %}

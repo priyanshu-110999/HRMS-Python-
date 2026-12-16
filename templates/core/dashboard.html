@@ -1,0 +1,361 @@
+{% extends "base.html" %}
+{% block content %}
+<!-- Header Title & Date -->
+<div class="mb-3">
+    <h4 class="fw-bold mb-1">Dashboard</h4>
+    <div class="text-muted small mb-2">{{ today|date:"l, F j, Y" }}</div>
+    <span class="badge bg-light text-dark border fw-normal px-2 py-1">Company: {{ company.name }}</span>
+    <div class="text-success small mt-1" style="font-size: 0.75rem;">• Just now <i class="bi bi-arrow-clockwise"></i></div>
+</div>
+
+<!-- Filter Bar & Action Buttons -->
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <a href="?range=today" class="btn btn-sm {% if active_filter == 'today' %}btn-sigma{% else %}bg-white border{% endif %}">Today</a>
+        <a href="?range=this_week" class="btn btn-sm {% if active_filter == 'this_week' %}btn-sigma{% else %}bg-white border{% endif %}">This Week</a>
+        <a href="?range=last_week" class="btn btn-sm {% if active_filter == 'last_week' %}btn-sigma{% else %}bg-white border{% endif %}">Last Week</a>
+        <a href="?range=this_month" class="btn btn-sm {% if active_filter == 'this_month' %}btn-sigma{% else %}bg-white border{% endif %}">This Month</a>
+        <a href="?range=last_month" class="btn btn-sm {% if active_filter == 'last_month' %}btn-sigma{% else %}bg-white border{% endif %}">Last Month</a>
+        <a href="?range=this_year" class="btn btn-sm {% if active_filter == 'this_year' %}btn-sigma{% else %}bg-white border{% endif %}">This Year</a>
+        <input type="date" class="form-control form-control-sm bg-white" style="width: 135px;" value="{{ today|date:'Y-m-01' }}">
+        <span class="text-muted">-</span>
+        <input type="date" class="form-control form-control-sm bg-white" style="width: 135px;" value="{{ today|date:'Y-m-d' }}">
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'employees:list' %}" class="btn btn-sm btn-sigma px-3"><i class="bi bi-person me-1"></i> My Dashboard</a>
+        <button class="btn btn-sm btn-sigma px-3"><i class="bi bi-gear me-1"></i> Customize</button>
+    </div>
+</div>
+
+<!-- Row 1: 4 KPI Summary Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="kpi-card">
+            <div class="kpi-icon mb-3" style="background: #fee2e2; color: #ef4444;"><i class="bi bi-people"></i></div>
+            <div class="text-muted fw-semibold" style="font-size: 0.72rem; letter-spacing: 0.5px;">TOTAL EMPLOYEES</div>
+            <h3 class="fw-bold my-1">{{ total_employees }}</h3>
+            <span class="badge" style="background: #dcfce7; color: #15803d; font-size: 0.7rem;">+{{ new_this_month }} This Month</span>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="kpi-card">
+            <div class="kpi-icon mb-3" style="background: #dcfce7; color: #16a34a;"><i class="bi bi-person-check"></i></div>
+            <div class="text-muted fw-semibold" style="font-size: 0.72rem; letter-spacing: 0.5px;">CHECKED IN TODAY</div>
+            <h3 class="fw-bold my-1">{{ checked_in_today }}</h3>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="kpi-card">
+            <div class="kpi-icon mb-3" style="background: #ffe4e6; color: #e11d48;"><i class="bi bi-person-x"></i></div>
+            <div class="text-muted fw-semibold" style="font-size: 0.72rem; letter-spacing: 0.5px;">NOT CHECKED IN TODAY</div>
+            <h3 class="fw-bold my-1">{{ not_checked_in_today }}</h3>
+            <span class="badge" style="background: #fee2e2; color: #b91c1c; font-size: 0.7rem;">{{ no_shift_assigned }} No Shift Assigned</span>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="kpi-card">
+            <div class="kpi-icon mb-3" style="background: #fef9c3; color: #ca8a04;"><i class="bi bi-calendar-event"></i></div>
+            <div class="text-muted fw-semibold" style="font-size: 0.72rem; letter-spacing: 0.5px;">ON LEAVE</div>
+            <h3 class="fw-bold my-1">{{ on_leave_today }}</h3>
+        </div>
+    </div>
+</div>
+
+<!-- UPPER SECTION: Department Headcount + Leave Trends (8 Cols) | Announcements + Birthdays (4 Cols) -->
+<div class="row g-3 mb-3">
+    <div class="col-lg-8 d-flex">
+        <div class="row g-3 w-100 m-0">
+            <div class="col-md-6 d-flex ps-0">
+                <div class="widget-card w-100 d-flex flex-column justify-content-between">
+                    <div>
+                        <h6 class="fw-bold mb-0">Department Headcount</h6>
+                        <small class="text-muted" style="font-size: 0.75rem;">All departments</small>
+                    </div>
+                    <div class="mt-3 d-flex align-items-center justify-content-center" style="height: 260px;">
+                        {% if dept_total > 0 %}
+                            <canvas id="deptHeadcountChart"></canvas>
+                        {% else %}
+                            <div class="text-center text-muted">
+                                <i class="bi bi-pie-chart display-5 opacity-25"></i>
+                                <p class="small mt-2 mb-0">Add departments & employees to view chart</p>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6 d-flex pe-0">
+                <div class="widget-card w-100 d-flex flex-column justify-content-between" style="border-top: 3px solid #9333ea;">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <h6 class="fw-bold mb-0">Leave Trends</h6>
+                            <small class="text-muted" style="font-size: 0.75rem;">Unique approved leave requests by department — {{ today|date:"F Y" }}</small>
+                        </div>
+                        <span class="badge bg-light text-danger border"><i class="bi bi-arrow-up-right"></i></span>
+                    </div>
+                    <div class="mt-3 d-flex flex-column align-items-center justify-content-center text-muted" style="height: 260px;">
+                        <i class="bi bi-laptop display-4 opacity-25"></i>
+                        <p class="small mt-2 mb-0">No leave data</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right 4 Cols: Announcements + Birthdays & Anniversaries -->
+    <div class="col-lg-4 d-flex flex-column gap-3">
+        <div class="widget-card flex-fill">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <div>
+                    <h6 class="fw-bold mb-0">Announcements <span class="badge rounded-pill bg-danger ms-1">{{ announcements.count }}</span></h6>
+                    <small class="text-muted" style="font-size: 0.75rem;">Not Expired</small>
+                </div>
+                <button class="btn btn-sm btn-light border rounded-circle" data-bs-toggle="modal" data-bs-target="#announcementModal" title="Add Announcement">
+                    <i class="bi bi-plus"></i>
+                </button>
+            </div>
+            <div class="mt-2" style="max-height: 115px; overflow-y: auto;">
+                {% for ann in announcements %}
+                <div class="border-bottom py-1">
+                    <div class="fw-semibold small text-dark">{{ ann.title }}</div>
+                    <div class="d-flex align-items-center gap-2">
+                        <small class="text-muted" style="font-size: 0.72rem;">{{ ann.created_at|date:"M d, Y" }}</small>
+                        {% if ann.expires_at %}
+                        <span class="badge" style="background: #fef3c7; color: #b45309; font-size: 0.68rem;">Expires {{ ann.expires_at|date:"M d" }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+                {% empty %}
+                <p class="text-center text-muted small my-3">No announcements</p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="widget-card flex-fill">
+            <h6 class="fw-bold mb-0">Birthdays & Anniversaries <span class="badge rounded-pill bg-danger ms-1">{{ birthdays.count|add:anniversaries.count }}</span></h6>
+            <small class="text-muted" style="font-size: 0.75rem;">This Month</small>
+            <div class="mt-2" style="max-height: 115px; overflow-y: auto;">
+                {% for emp in birthdays %}
+                <div class="d-flex justify-content-between align-items-center py-1 border-bottom">
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="rounded-circle bg-secondary text-white d-flex align-items-center justify-content-center small fw-bold" style="width:28px;height:28px;">
+                            {{ emp.first_name|slice:":1" }}
+                        </div>
+                        <div class="lh-sm">
+                            <div class="fw-semibold small">{{ emp.full_name }}</div>
+                            <small class="text-muted" style="font-size: 0.7rem;"><i class="bi bi-cake2 text-danger me-1"></i> Birthday</small>
+                        </div>
+                    </div>
+                    <span class="badge" style="background: #fef3c7; color: #b45309; font-size: 0.68rem;">{{ emp.date_of_birth|date:"M d" }}</span>
+                </div>
+                {% endfor %}
+
+                {% for info in anniversaries %}
+                <div class="d-flex justify-content-between align-items-center py-1 border-bottom">
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="rounded-circle bg-dark text-white d-flex align-items-center justify-content-center small fw-bold" style="width:28px;height:28px;">
+                            {{ info.employee.first_name|slice:":1" }}
+                        </div>
+                        <div class="lh-sm">
+                            <div class="fw-semibold small">{{ info.employee.full_name }}</div>
+                            <small class="text-muted" style="font-size: 0.7rem;"><i class="bi bi-award text-primary me-1"></i> Work Anniversary</small>
+                        </div>
+                    </div>
+                    <span class="badge" style="background: #fef3c7; color: #b45309; font-size: 0.68rem;">{{ info.date_joined|date:"M d" }}</span>
+                </div>
+                {% endfor %}
+
+                {% if not birthdays and not anniversaries %}
+                <p class="text-center text-muted small my-3">None this month</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- FULL-WIDTH ROW 1: Leave Type Breakdown + Recruitment Pipeline Trend -->
+<div class="row g-3 mb-3">
+    <div class="col-md-6 d-flex">
+        <div class="widget-card w-100 d-flex flex-column justify-content-between" style="border-top: 3px solid #9333ea;">
+            <div>
+                <h6 class="fw-bold mb-0">Leave Type Breakdown</h6>
+                <small class="text-muted" style="font-size: 0.75rem;">Approved vs pending by leave type — {{ today|date:"F Y" }}</small>
+            </div>
+            <div class="mt-3 d-flex align-items-center justify-content-center" style="height: 240px;">
+                {% if has_leave_breakdown_data %}
+                    <canvas id="leaveBreakdownChart"></canvas>
+                {% else %}
+                    <div class="text-center text-muted">
+                        <i class="bi bi-bar-chart-line display-5 opacity-25"></i>
+                        <p class="small mt-2 mb-0">No leave requests recorded this month (Module C)</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 d-flex">
+        <div class="widget-card w-100 d-flex flex-column justify-content-between" style="border-top: 3px solid #e5533d;">
+            <div>
+                <h6 class="fw-bold mb-0">Recruitment Pipeline Trend</h6>
+                <small class="text-muted" style="font-size: 0.75rem;">All open recruitments — active candidates at each stage</small>
+            </div>
+            <div class="mt-3 d-flex align-items-center justify-content-center" style="height: 240px;">
+                {% if recruitment_datasets_json != "[]" %}
+                    <canvas id="recruitmentChart"></canvas>
+                {% else %}
+                    <div class="text-center text-muted">
+                        <i class="bi bi-bar-chart-steps display-5 opacity-25"></i>
+                        <p class="small mt-2 mb-0">No open recruitment pipeline data yet (Module E)</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- FULL-WIDTH ROW 2: Open Tickets by Priority + Overdue Tickets -->
+<div class="row g-3">
+    <div class="col-md-6 d-flex">
+        <div class="widget-card w-100 d-flex flex-column justify-content-between">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <h6 class="fw-bold mb-0">Open Tickets by Priority</h6>
+                    <small class="text-muted" style="font-size: 0.75rem;">Closed tickets excluded — {{ today|date:"F Y" }}</small>
+                </div>
+                <span class="badge bg-light text-danger border"><i class="bi bi-arrow-up-right"></i></span>
+            </div>
+            <div class="mt-3 d-flex align-items-center justify-content-center" style="height: 240px;">
+                {% if has_ticket_data %}
+                    <canvas id="ticketsPriorityChart"></canvas>
+                {% else %}
+                    <div class="text-center text-muted">
+                        <i class="bi bi-ticket-perforated display-5 opacity-25"></i>
+                        <p class="small mt-2 mb-0">No open tickets (Module K1)</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 d-flex">
+        <div class="widget-card w-100 d-flex flex-column justify-content-between">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <h6 class="fw-bold mb-0">Overdue Tickets <span class="badge rounded-pill bg-light text-danger border ms-1">{{ overdue_tickets|length }}</span></h6>
+                    <small class="text-muted" style="font-size: 0.75rem;">Open and past deadline, most overdue first — {{ today|date:"F Y" }}</small>
+                </div>
+                <span class="badge bg-light text-danger border"><i class="bi bi-arrow-up-right"></i></span>
+            </div>
+            <div class="mt-3 d-flex flex-column justify-content-center" style="height: 240px; overflow-y: auto;">
+                {% for ticket in overdue_tickets %}
+                <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                    <div>
+                        <div class="fw-semibold small">{{ ticket.code }} {{ ticket.title }}</div>
+                        <div class="text-muted" style="font-size: 0.72rem;">{{ ticket.requester }} · Assigned to {{ ticket.assignee }}</div>
+                    </div>
+                    <div class="text-end">
+                        <div class="text-danger fw-bold" style="font-size: 0.72rem;">{{ ticket.days_overdue }} d overdue</div>
+                        <span class="badge bg-success-subtle text-success" style="font-size: 0.65rem;">{{ ticket.priority }}</span>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="text-center text-muted">
+                    <i class="bi bi-check2-circle display-5 opacity-25"></i>
+                    <p class="small mt-2 mb-0">No overdue tickets</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Announcement Modal -->
+<div class="modal fade" id="announcementModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form method="post" class="modal-content">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="add_announcement">
+            <div class="modal-header">
+                <h6 class="modal-title fw-bold">Post Announcement</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Title</label>
+                    <input type="text" name="title" class="form-control" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Message</label>
+                    <textarea name="content" rows="3" class="form-control" required></textarea>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Expiry Date (Optional)</label>
+                    <input type="date" name="expires_at" class="form-control">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="submit" class="btn btn-sigma btn-sm px-4">Publish</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    {% if dept_total > 0 %}
+    new Chart(document.getElementById('deptHeadcountChart'), {
+        type: 'doughnut',
+        data: {
+            labels: {{ dept_labels_json|safe }},
+            datasets: [{
+                data: {{ dept_values_json|safe }},
+                backgroundColor: ['#3b82f6', '#10b981', '#8b5cf6', '#f59e0b', '#ef4444', '#06b6d4', '#ec4899'],
+                borderWidth: 2
+            }]
+        },
+        options: {
+            cutout: '68%',
+            maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } }
+        }
+    });
+    {% endif %}
+
+    {% if has_leave_breakdown_data %}
+    new Chart(document.getElementById('leaveBreakdownChart'), {
+        type: 'bar',
+        data: {
+            labels: {{ leave_types_labels_json|safe }},
+            datasets: [
+                { label: 'Approved', data: {{ leave_approved_json|safe }}, backgroundColor: '#22c55e', borderRadius: 4, barPercentage: 0.45 },
+                { label: 'Pending', data: {{ leave_pending_json|safe }}, backgroundColor: '#f59e0b', borderRadius: 4, barPercentage: 0.45 }
+            ]
+        },
+        options: {
+            maintainAspectRatio: false,
+            scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, beginAtZero: true } },
+            plugins: { legend: { position: 'top', align: 'end', labels: { boxWidth: 12 } } }
+        }
+    });
+    {% endif %}
+
+    {% if has_ticket_data %}
+    new Chart(document.getElementById('ticketsPriorityChart'), {
+        type: 'bar',
+        data: {
+            labels: {{ ticket_priorities_json|safe }},
+            datasets: [
+                { label: 'New', data: {{ tickets_new_json|safe }}, backgroundColor: '#3b82f6', borderRadius: 4 },
+                { label: 'In Progress', data: {{ tickets_in_progress_json|safe }}, backgroundColor: '#f59e0b', borderRadius: 4 },
+                { label: 'On Hold', data: {{ tickets_on_hold_json|safe }}, backgroundColor: '#9ca3af', borderRadius: 4 }
+            ]
+        },
+        options: {
+            maintainAspectRatio: false,
+            scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, beginAtZero: true, ticks: { stepSize: 1 } } },
+            plugins: { legend: { position: 'top', labels: { boxWidth: 12 } } }
+        }
+    });
+    {% endif %}
+</script>
+{% endblock %}

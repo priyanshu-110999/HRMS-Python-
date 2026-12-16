@@ -1,0 +1,60 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="text-muted small">HRMS &rsaquo; Payroll &rsaquo; <strong class="text-dark">Contracts</strong></div>
+    {% if is_admin %}<button class="btn btn-sm btn-sigma px-3" data-bs-toggle="modal" data-bs-target="#contractModal"><i class="bi bi-plus-lg me-1"></i> Create</button>{% endif %}
+</div>
+<div class="card border-0 shadow-sm p-3">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle small mb-0">
+            <thead class="table-light"><tr><th>Contract</th><th>Employee</th><th>Start Date</th><th>End Date</th><th>Wage Type</th><th>Contract Wage</th><th>Filing Status</th><th>Salary Structure</th><th>Status</th>{% if is_admin %}<th class="text-end">Actions</th>{% endif %}</tr></thead>
+            <tbody>
+                {% for c in contracts %}
+                <tr>
+                    <td class="fw-semibold">{{ c.title }}</td>
+                    <td>{{ c.employee.full_name }}</td>
+                    <td>{{ c.start_date }}</td>
+                    <td>{{ c.end_date|default:"None" }}</td>
+                    <td>{{ c.get_wage_type_display }}</td>
+                    <td class="fw-bold">₹{{ c.wage }}</td>
+                    <td>{{ c.filing_status.name|default:"None" }}</td>
+                    <td>{{ c.salary_structure.title|default:"None" }}</td>
+                    <td><span class="badge {% if c.status == 'ACTIVE' %}bg-success{% else %}bg-secondary{% endif %}">{{ c.get_status_display }}</span></td>
+                    {% if is_admin %}<td class="text-end"><form method="post">{% csrf_token %}<input type="hidden" name="action" value="delete"><input type="hidden" name="pk" value="{{ c.pk }}"><button class="btn btn-sm btn-danger py-0 px-2"><i class="bi bi-trash"></i></button></form></td>{% endif %}
+                </tr>
+                {% empty %}
+                <tr><td colspan="10" class="text-center text-muted py-4">No contracts created yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% if is_admin %}
+<div class="modal fade" id="contractModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form method="post" class="modal-content">
+            {% csrf_token %}<input type="hidden" name="action" value="create">
+            <div class="modal-header"><h6 class="modal-title fw-bold">Create Contract</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <div class="mb-2"><label class="form-label small">Employee</label><select name="employee" class="form-select">{% for e in employees %}<option value="{{ e.id }}">{{ e.full_name }}</option>{% endfor %}</select></div>
+                <div class="mb-2"><label class="form-label small">Contract Title</label><input type="text" name="title" class="form-control" placeholder="e.g. Standard Full-Time"></div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6"><label class="form-label small">Start Date</label><input type="date" name="start_date" class="form-control" required></div>
+                    <div class="col-6"><label class="form-label small">End Date (Optional)</label><input type="date" name="end_date" class="form-control"></div>
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6"><label class="form-label small">Wage Type</label><select name="wage_type" class="form-select"><option value="MONTHLY">Monthly</option><option value="HOURLY">Hourly</option></select></div>
+                    <div class="col-6"><label class="form-label small">Monthly Wage (₹)</label><input type="number" step="0.01" name="wage" value="50000" class="form-control" required></div>
+                </div>
+                <div class="row g-2">
+                    <div class="col-6"><label class="form-label small">Filing Status</label><select name="filing_status" class="form-select"><option value="">None</option>{% for f in filing_statuses %}<option value="{{ f.id }}">{{ f.name }}</option>{% endfor %}</select></div>
+                    <div class="col-6"><label class="form-label small">Salary Structure</label><select name="salary_structure" class="form-select"><option value="">None</option>{% for s in structures %}<option value="{{ s.id }}">{{ s.title }}</option>{% endfor %}</select></div>
+                </div>
+            </div>
+            <div class="modal-footer"><button type="submit" class="btn btn-sigma btn-sm">Save Contract</button></div>
+        </form>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

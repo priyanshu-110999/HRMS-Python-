@@ -1,0 +1,101 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<div class="text-muted small mb-3">HRMS &rsaquo; Employee &rsaquo; <strong class="text-dark">Work Schedules</strong></div>
+
+<div class="card border-0 shadow-sm p-3">
+    <div class="d-flex flex-wrap gap-2 pb-3 mb-3 border-bottom">
+        <a href="?tab=rotating_shift" class="btn btn-sm {% if tab == 'rotating_shift' %}btn-light text-danger fw-bold border{% else %}text-muted{% endif %}">Rotating Shift Assign</a>
+        <a href="?tab=rotating_wt" class="btn btn-sm {% if tab == 'rotating_wt' %}btn-light text-danger fw-bold border{% else %}text-muted{% endif %}">Rotating Work Type Assign</a>
+        <a href="?tab=roster" class="btn btn-sm {% if tab == 'roster' %}btn-light text-danger fw-bold border{% else %}text-muted{% endif %}">Shift Roster</a>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold m-0">{% if tab == 'rotating_shift' %}Rotating Shift Assigns{% elif tab == 'rotating_wt' %}Rotating Work Type Assigns{% else %}Employee Shift Roster{% endif %}</h6>
+        {% if tab != 'roster' %}
+        <button class="btn btn-sm btn-sigma px-3" data-bs-toggle="modal" data-bs-target="#assignModal"><i class="bi bi-plus-lg me-1"></i> Create</button>
+        {% endif %}
+    </div>
+
+    {% if tab == 'rotating_shift' %}
+    <div class="table-responsive">
+        <table class="table table-hover align-middle small">
+            <thead class="table-light"><tr><th>Employee</th><th>Rotating Shift</th><th>Based On</th><th>Rotate</th><th>Start Date</th><th>Current Shift</th><th>Next Shift</th></tr></thead>
+            <tbody>
+                {% for a in rot_shift_assigns %}
+                <tr>
+                    <td class="fw-semibold">{{ a.employee.full_name }} ({{ a.employee.employee_id }})</td>
+                    <td>{{ a.rotating_shift.title }}</td>
+                    <td>{{ a.get_based_on_display }}</td>
+                    <td>Every {{ a.rotate_every_days }} days</td>
+                    <td>{{ a.start_date }}</td>
+                    <td>{{ a.current_shift.name|default:"—" }}</td>
+                    <td>{{ a.next_shift.name|default:"—" }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="7" class="text-center text-muted py-4">No rotating shift assignments yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% elif tab == 'rotating_wt' %}
+    <div class="table-responsive">
+        <table class="table table-hover align-middle small">
+            <thead class="table-light"><tr><th>Employee</th><th>Rotating Work Type</th><th>Based On</th><th>Start Date</th><th>Current Work Type</th><th>Next Work Type</th></tr></thead>
+            <tbody>
+                {% for a in rot_wt_assigns %}
+                <tr>
+                    <td class="fw-semibold">{{ a.employee.full_name }}</td>
+                    <td>{{ a.rotating_work_type.title }}</td>
+                    <td>{{ a.get_based_on_display }}</td>
+                    <td>{{ a.start_date }}</td>
+                    <td>{{ a.current_work_type.name|default:"—" }}</td>
+                    <td>{{ a.next_work_type.name|default:"—" }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="text-center text-muted py-4">No rotating work type assignments yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="table-responsive">
+        <table class="table table-bordered align-middle small">
+            <thead class="table-light"><tr><th>Employee</th><th>Department</th><th>Assigned Shift</th><th>Timing</th></tr></thead>
+            <tbody>
+                {% for emp in roster_employees %}
+                <tr>
+                    <td class="fw-semibold">{{ emp.full_name }} ({{ emp.employee_id }})</td>
+                    <td>{{ emp.work_info.department.name|default:"—" }}</td>
+                    <td><span class="badge bg-light text-dark border">{{ emp.work_info.shift.name|default:"Unassigned" }}</span></td>
+                    <td>{% if emp.work_info.shift %}{{ emp.work_info.shift.start_time }} - {{ emp.work_info.shift.end_time }}{% else %}—{% endif %}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+</div>
+
+<div class="modal fade" id="assignModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form method="post" class="modal-content">
+            {% csrf_token %}
+            <div class="modal-header"><h6 class="modal-title fw-bold">Assign Rotation</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                {% if tab == 'rotating_shift' %}
+                    <input type="hidden" name="action" value="assign_rot_shift">
+                    <div class="mb-2"><label class="form-label small">Employee</label><select name="employee" class="form-select">{% for e in employees %}<option value="{{ e.id }}">{{ e.full_name }}</option>{% endfor %}</select></div>
+                    <div class="mb-2"><label class="form-label small">Rotating Shift</label><select name="rotating_shift" class="form-select">{% for r in rotating_shifts %}<option value="{{ r.id }}">{{ r.title }}</option>{% endfor %}</select></div>
+                {% else %}
+                    <input type="hidden" name="action" value="assign_rot_wt">
+                    <div class="mb-2"><label class="form-label small">Employee</label><select name="employee" class="form-select">{% for e in employees %}<option value="{{ e.id }}">{{ e.full_name }}</option>{% endfor %}</select></div>
+                    <div class="mb-2"><label class="form-label small">Rotating Work Type</label><select name="rotating_work_type" class="form-select">{% for r in rotating_work_types %}<option value="{{ r.id }}">{{ r.title }}</option>{% endfor %}</select></div>
+                {% endif %}
+                <div class="mb-2"><label class="form-label small">Rotate Every (Days)</label><input type="number" name="rotate_every_days" value="7" class="form-control"></div>
+                <div class="mb-2"><label class="form-label small">Start Date</label><input type="date" name="start_date" class="form-control" required></div>
+            </div>
+            <div class="modal-footer"><button type="submit" class="btn btn-sigma btn-sm">Assign</button></div>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,37 @@
+﻿services:
+  psql_db:
+    image: postgres:16
+    container_name: psql_db
+    environment:
+      POSTGRES_DB: psql_db
+      POSTGRES_USER: ${DB_USER:-hrms_admin}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-hrms_password}
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - hrms_psql_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-hrms_admin} -d psql_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  redis_db:
+    image: redis:7-alpine
+    container_name: redis_db
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "127.0.0.1:6380:6379"
+    volumes:
+      - hrms_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  hrms_psql_data:
+  hrms_redis_data:

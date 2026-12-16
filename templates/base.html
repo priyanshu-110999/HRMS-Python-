@@ -1,0 +1,597 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ company.name }} | HRMS</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <style>
+        :root {
+            --sigma-crimson: #a62328;
+            --sigma-burgundy: #8e143e;
+            --sigma-orange: #f7941d;
+            --sigma-gradient: linear-gradient(135deg, #a62328 0%, #d44d23 55%, #f7941d 100%);
+            --sigma-gradient-hover: linear-gradient(135deg, #8e143e 0%, #a62328 55%, #e07b10 100%);
+            --sigma-primary: #a62328;
+            --sigma-primary-hover: #8e143e;
+            --sigma-bg: #f8f9fa;
+            --sigma-pill: #f1f3f5;
+        }
+
+        body {
+            background-color: var(--sigma-bg);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            color: #1f2937;
+        }
+
+        .sidebar {
+            width: 235px;
+            flex-shrink: 0;
+            min-height: 100vh;
+            background: #ffffff;
+            border-right: 1px solid #eceef2;
+            position: sticky;
+            top: 0;
+            z-index: 1040;
+        }
+
+        .sidebar .nav-item {
+            position: relative;
+        }
+
+        .sidebar .nav-link {
+            color: #374151;
+            font-weight: 500;
+            font-size: 0.9rem;
+            padding: 10px 14px;
+            border-radius: 8px;
+            margin: 4px 12px;
+            background-color: var(--sigma-pill);
+            transition: all 0.2s ease;
+        }
+
+        .sidebar .nav-link:hover {
+            background-color: #fdece8;
+            color: var(--sigma-crimson);
+        }
+
+        .sidebar .nav-link.active {
+            background: var(--sigma-gradient);
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(166, 35, 40, 0.28);
+        }
+
+        .sidebar .nav-link i {
+            margin-right: 10px;
+            font-size: 1rem;
+        }
+
+        .sidebar-popout {
+            display: none;
+            position: absolute;
+            left: 100%;
+            top: 0;
+            width: 230px;
+            background: #ffffff;
+            border: 1px solid #eceef2;
+            border-radius: 10px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+            padding: 8px;
+            z-index: 1050;
+        }
+
+        .sidebar .nav-item.has-popout:hover>.sidebar-popout {
+            display: block;
+        }
+
+        .sidebar-popout a {
+            display: block;
+            padding: 8px 12px;
+            border-radius: 7px;
+            color: #374151;
+            text-decoration: none;
+            font-size: 0.85rem;
+            font-weight: 500;
+            margin-bottom: 2px;
+        }
+
+        .sidebar-popout a:hover {
+            background-color: #fff3eb;
+            color: var(--sigma-crimson);
+        }
+
+        .sidebar-popout a.active-sub {
+            background: var(--sigma-gradient);
+            color: #ffffff;
+        }
+
+        .top-navbar {
+            background: #ffffff;
+            border-bottom: 2px solid transparent;
+            border-image: var(--sigma-gradient) 1;
+            height: 62px;
+        }
+
+        .icon-circle {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: #fff4ec;
+            color: var(--sigma-crimson);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+            border: none;
+            transition: all 0.15s ease;
+        }
+
+        .icon-circle:hover {
+            background: var(--sigma-gradient);
+            color: #ffffff;
+        }
+
+        .btn-sigma {
+            background: var(--sigma-gradient);
+            color: #fff;
+            border: none;
+            transition: all 0.2s ease;
+        }
+
+        .btn-sigma:hover {
+            background: var(--sigma-gradient-hover);
+            color: #fff;
+            box-shadow: 0 4px 10px rgba(166, 35, 40, 0.25);
+        }
+
+        .kpi-card {
+            background: #fff;
+            border-radius: 12px;
+            border: 1px solid #eceef2;
+            padding: 18px 20px;
+            position: relative;
+            overflow: hidden;
+            height: 100%;
+        }
+
+        .kpi-card::after {
+            content: "";
+            position: absolute;
+            right: -15px;
+            bottom: -20px;
+            width: 85px;
+            height: 85px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, rgba(166, 35, 40, 0.05), rgba(247, 148, 29, 0.08));
+        }
+
+        .kpi-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+        }
+
+        .widget-card {
+            background: #fff;
+            border-radius: 12px;
+            border: 1px solid #eceef2;
+            padding: 20px;
+            height: 100%;
+        }
+
+        .text-danger {
+            color: var(--sigma-crimson) !important;
+        }
+    
+  /* Keep left sidemenu fixed in viewport while main page scrolls */
+  aside, .sidebar, #sidebar, .sigma-sidebar, nav.sidebar {
+    position: sticky !important;
+    top: 0 !important;
+    height: 100vh !important;
+    overflow-y: auto !important;
+    align-self: flex-start !important;
+  }
+</style>
+    <style id="remove-green-corner-badge">
+        .badge.bg-success,
+        .status-dot.online,
+        .corner-badge-green,
+        [class*="green-badge"],
+        [class*="corner-green"] {
+            display: none !important;
+        }
+    </style>
+    <style id="emp-dir-table-and-actions-glass">
+        .emp-dir-table {
+            border-collapse: collapse !important;
+            border: 1px solid rgba(100, 116, 139, 0.35) !important;
+        }
+
+        .emp-dir-table th,
+        .emp-dir-table td {
+            border: 1px solid rgba(100, 116, 139, 0.28) !important;
+            padding: 0.55rem 0.65rem !important;
+            vertical-align: middle !important;
+        }
+
+        .emp-dir-table thead th {
+            background: rgba(241, 245, 249, 0.85) !important;
+            border-bottom: 1.5px solid rgba(100, 116, 139, 0.42) !important;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .emp-dir-btn {
+            width: 26px;
+            height: 26px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 0.35rem;
+            font-size: 0.78rem;
+            text-decoration: none;
+            background: rgba(255, 255, 255, 0.72);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            border: 1px solid rgba(148, 163, 184, 0.45);
+            transition: all 0.15s ease;
+        }
+
+        .emp-dir-btn.act-edit {
+            color: #0284c7;
+            border-color: rgba(2, 132, 199, 0.35);
+        }
+
+        .emp-dir-btn.act-edit:hover {
+            background: #0284c7;
+            color: #fff;
+        }
+
+        .emp-dir-btn.act-docs {
+            color: #475569;
+            border-color: rgba(71, 85, 105, 0.35);
+        }
+
+        .emp-dir-btn.act-docs:hover {
+            background: #475569;
+            color: #fff;
+        }
+
+        .emp-dir-btn.act-view {
+            color: #059669;
+            border-color: rgba(5, 150, 105, 0.35);
+        }
+
+        .emp-dir-btn.act-view:hover {
+            background: #059669;
+            color: #fff;
+        }
+
+        .emp-dir-btn.act-del {
+            color: #dc2626;
+            border-color: rgba(220, 38, 38, 0.35);
+        }
+
+        .emp-dir-btn.act-del:hover {
+            background: #dc2626;
+            color: #fff;
+        }
+    </style>
+<style id="sigma-fixed-sidebar-fix">
+  html, body {
+    height: 100%;
+  }
+  /* Lock any sidebar element in place while main content scrolls */
+  aside, .sidebar, #sidebar, .sigma-sidebar, .left-sidebar, [class*="sidebar"] {
+    position: sticky !important;
+    top: 0 !important;
+    height: 100vh !important;
+    max-height: 100vh !important;
+    overflow-y: auto !important;
+    flex-shrink: 0 !important;
+  }
+  main, .main-content, .content-wrapper, #main-content {
+    min-width: 0 !important;
+    flex: 1 1 auto !important;
+  }
+</style>
+</head>
+
+<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+    <div class="d-flex">
+        <!-- Left Sidebar -->
+        <aside class="sidebar d-flex flex-column justify-content-between pb-3">
+            <div>
+                <div class="px-3 d-flex align-items-center justify-content-center"
+                    style="height: 62px; border-bottom: 2px solid transparent; border-image: var(--sigma-gradient) 1;">
+                    <a href="{% url 'dashboard' %}" class="d-block text-decoration-none">
+                        <img src="{% static 'images/SigmaLogo.jpg' %}" alt="Sigma eSolution Pvt Ltd" class="img-fluid"
+                            style="max-height: 40px; object-fit: contain;">
+                    </a>
+                </div>
+
+                <ul class="nav flex-column pt-3">
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.path == '/' %}active{% endif %}" href="{% url 'dashboard' %}">
+                            <i class="bi bi-grid-fill"></i> Dashboard
+                        </a>
+                    </li>
+
+                    {% for mod in sidebar_modules %}
+                    <li
+                        class="nav-item {% if mod.code == 'employees' or mod.code == 'attendance' or mod.code == 'leave' or mod.code == 'payroll' or mod.code == 'recruitment' %}has-popout{% endif %}">
+                        <a class="nav-link {% if mod.code == 'employees' and '/employees/' in request.path %}active{% elif mod.code == 'attendance' and '/attendance/' in request.path %}active{% elif mod.code == 'leave' and '/leave/' in request.path %}active{% elif mod.code == 'payroll' and '/payroll/' in request.path %}active{% elif mod.code == 'recruitment' and '/recruitment/' in request.path %}active{% endif %}"
+                            href="{% if mod.code == 'employees' %}{% if is_admin_or_manager %}{% url 'employees:dashboard' %}{% elif current_employee %}{% url 'employees:detail' current_employee.pk %}{% else %}{% url 'employees:requests' %}{% endif %}{% elif mod.code == 'attendance' %}{% if is_admin_or_manager %}{% url 'attendance:dashboard' %}{% else %}{% url 'attendance:my_attendances' %}{% endif %}{% elif mod.code == 'leave' %}{% url 'leave:dashboard' %}{% elif mod.code == 'payroll' %}{% if is_admin_or_manager %}{% url 'payroll:dashboard' %}{% else %}{% url 'payroll:payslips' %}{% endif %}{% elif mod.code == 'recruitment' %}{% url 'recruitment:dashboard' %}{% else %}{{ mod.url_prefix }}{% endif %}">
+                            <i class="bi {{ mod.icon }}"></i> {{ mod.name }}
+                        </a>
+
+                        {% if mod.code == 'employees' %}
+                        <div class="sidebar-popout">
+                            {% if is_admin_or_manager %}
+                            <a href="{% url 'employees:dashboard' %}"
+                                class="{% if request.path == '/employees/dashboard/' %}active-sub{% endif %}">Dashboard</a>
+                            <a href="{% url 'employees:list' %}"
+                                class="{% if request.path == '/employees/' %}active-sub{% endif %}">Employees</a>
+                            <a href="{% url 'employees:org_chart' %}"
+                                class="{% if '/org-chart/' in request.path %}active-sub{% endif %}">Organization
+                                Chart</a>
+                            {% elif current_employee %}
+                            <a href="{% url 'employees:detail' current_employee.pk %}"
+                                class="{% if '/employees/' in request.path %}active-sub{% endif %}">My Profile</a>
+                            {% endif %}
+                            <a href="{% url 'employees:requests' %}"
+                                class="{% if '/employees/requests/' in request.path %}active-sub{% endif %}">{% if is_admin_or_manager %}Requests{% else %}My Requests{% endif %}</a>
+                            {% if is_admin %}
+                            <a href="{% url 'employees:work_schedules' %}"
+                                class="{% if '/work-schedules/' in request.path %}active-sub{% endif %}">Work
+                                Schedules</a>
+                            {% endif %}
+                            <a href="{% url 'employees:policies_discipline' %}"
+                                class="{% if '/policies-discipline/' in request.path %}active-sub{% endif %}">{% if is_admin_or_manager %}Policies &amp; Discipline{% else %}Policies &amp; FAQs{% endif %}</a>
+                            {% if is_admin %}
+                            <a href="{% url 'employees:configuration' %}"
+                                class="{% if '/configuration/' in request.path %}active-sub{% endif %}">Configuration</a>
+                            {% endif %}
+                        </div>
+
+                        {% elif mod.code == 'attendance' %}
+                        <div class="sidebar-popout">
+                            {% if is_admin_or_manager %}
+                            <a href="{% url 'attendance:dashboard' %}"
+                                class="{% if request.path == '/attendance/dashboard/' %}active-sub{% endif %}">Dashboard</a>
+                            {% endif %}
+                            <a href="{% url 'attendance:my_attendances' %}"
+                                class="{% if '/my-attendances/' in request.path %}active-sub{% endif %}">My
+                                Attendances</a>
+                            {% if is_admin_or_manager %}
+                            <a href="{% url 'attendance:list' %}"
+                                class="{% if '/attendance/records/' in request.path %}active-sub{% endif %}">Attendances</a>
+                            {% endif %}
+                            <a href="{% url 'attendance:requests' %}"
+                                class="{% if '/attendance/requests/' in request.path %}active-sub{% endif %}">Attendance
+                                Requests</a>
+                            <a href="{% url 'attendance:checkin_log' %}"
+                                class="{% if '/checkin-log/' in request.path %}active-sub{% endif %}">Check-in /
+                                Check-out Log</a>
+                            <a href="{% url 'attendance:late_early' %}"
+                                class="{% if '/late-early/' in request.path %}active-sub{% endif %}">Late Arrival &amp;
+                                Early Departure</a>
+                            {% if is_admin_or_manager %}
+                            <a href="{% url 'attendance:monthly_summary' %}"
+                                class="{% if '/monthly-summary/' in request.path %}active-sub{% endif %}">Monthly
+                                Summary</a>
+                            {% endif %}
+                            {% if is_admin %}
+                            <a href="{% url 'attendance:time_policies' %}"
+                                class="{% if '/time-policies/' in request.path %}active-sub{% endif %}">Time
+                                Policies</a>
+                            {% endif %}
+                        </div>
+
+                        {% elif mod.code == 'leave' %}
+                        <div class="sidebar-popout">
+                            <a href="{% url 'leave:dashboard' %}"
+                                class="{% if request.path == '/leave/dashboard/' %}active-sub{% endif %}">Dashboard</a>
+                            <a href="{% url 'leave:my_requests' %}"
+                                class="{% if '/leave/my-requests/' in request.path %}active-sub{% endif %}">My Leave
+                                Requests</a>
+                            {% if is_admin_or_manager %}
+                            <a href="{% url 'leave:requests' %}"
+                                class="{% if '/leave/requests/' in request.path %}active-sub{% endif %}">Leave
+                                Requests</a>
+                            {% endif %}
+                            <a href="{% url 'leave:allocation_requests' %}"
+                                class="{% if '/leave/allocation-requests/' in request.path %}active-sub{% endif %}">Leave
+                                Allocation Request</a>
+                            <a href="{% url 'leave:allocations' %}"
+                                class="{% if '/leave/allocations/' in request.path %}active-sub{% endif %}">Leave
+                                Balances</a>
+                            <a href="{% url 'leave:restricted' %}"
+                                class="{% if '/leave/restricted/' in request.path %}active-sub{% endif %}">Restricted
+                                Leave Periods</a>
+                            <a href="{% url 'leave:holidays' %}"
+                                class="{% if '/leave/holidays/' in request.path %}active-sub{% endif %}">Public
+                                Holidays</a>
+                            {% if is_admin %}
+                            <a href="{% url 'leave:configuration' %}"
+                                class="{% if '/leave/configuration/' in request.path %}active-sub{% endif %}">Configuration</a>
+                            {% endif %}
+                        </div>
+
+                        {% elif mod.code == 'payroll' %}
+                        <div class="sidebar-popout">
+                            {% if is_admin_or_manager %}
+                            <a href="{% url 'payroll:dashboard' %}"
+                                class="{% if request.path == '/payroll/dashboard/' %}active-sub{% endif %}">Dashboard</a>
+                            {% endif %}
+                            <a href="{% url 'payroll:payslips' %}"
+                                class="{% if '/payroll/payslips/' in request.path %}active-sub{% endif %}">{% if is_admin_or_manager %}Payslips{% else %}My Payslips{% endif %}</a>
+                            <a href="{% url 'payroll:loans' %}"
+                                class="{% if '/payroll/loans/' in request.path %}active-sub{% endif %}">Loans &amp;
+                                Salary Advances</a>
+                            <a href="{% url 'payroll:reimbursements' %}"
+                                class="{% if '/payroll/reimbursements/' in request.path %}active-sub{% endif %}">Encashments
+                                &amp; Reimbursements</a>
+                            {% if is_admin_or_manager %}
+                            <a href="{% url 'payroll:contracts' %}"
+                                class="{% if '/payroll/contracts/' in request.path %}active-sub{% endif %}">Contracts</a>
+                            <a href="{% url 'payroll:component_report' %}"
+                                class="{% if '/payroll/component-report/' in request.path %}active-sub{% endif %}">Component
+                                Report</a>
+                            {% endif %}
+                            {% if is_admin %}
+                            <a href="{% url 'payroll:income_tax' %}"
+                                class="{% if '/payroll/income-tax/' in request.path %}active-sub{% endif %}">Income
+                                Tax</a>
+                            <a href="{% url 'payroll:configuration' %}"
+                                class="{% if '/payroll/configuration/' in request.path %}active-sub{% endif %}">Configuration</a>
+                            {% endif %}
+                        </div>
+
+                        {% elif mod.code == 'recruitment' %}
+                        <div class="sidebar-popout">
+                            <a href="{% url 'recruitment:dashboard' %}"
+                                class="{% if request.path == '/recruitment/dashboard/' %}active-sub{% endif %}">Dashboard</a>
+                            <a href="{% url 'recruitment:pipeline' %}"
+                                class="{% if '/recruitment/pipeline/' in request.path %}active-sub{% endif %}">Recruitment
+                                Pipeline</a>
+                            <a href="{% url 'recruitment:open_recruitments' %}"
+                                class="{% if '/recruitment/open-recruitments/' in request.path %}active-sub{% endif %}">Open
+                                Recruitments</a>
+                            <a href="{% url 'recruitment:candidates' %}"
+                                class="{% if '/recruitment/candidates/' in request.path %}active-sub{% endif %}">Candidates</a>
+                            <a href="{% url 'recruitment:interviews' %}"
+                                class="{% if '/recruitment/interviews/' in request.path %}active-sub{% endif %}">Interviews</a>
+                            <a href="{% url 'recruitment:jobs' %}"
+                                class="{% if '/recruitment/jobs/' in request.path %}active-sub{% endif %}">Job
+                                Openings</a>
+                            <a href="{% url 'recruitment:surveys' %}"
+                                class="{% if '/recruitment/surveys/' in request.path %}active-sub{% endif %}">Recruitment
+                                Survey</a>
+                            <a href="{% url 'recruitment:skill_zone' %}"
+                                class="{% if '/recruitment/skill-zone/' in request.path %}active-sub{% endif %}">Talent
+                                Pool</a>
+                            {% if is_admin %}
+                            <a href="{% url 'recruitment:configuration' %}?tab=reasons"
+                                class="{% if '/recruitment/configuration/' in request.path %}active-sub{% endif %}">Configuration</a>
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+            <div class="px-3 pt-2">
+                <div class="text-muted small mb-2 px-1" style="font-size: 0.75rem;">Version 1.0.0</div>
+                {% if is_admin %}
+                <a href="/admin/core/moduleconfig/" target="_blank" class="btn btn-sm btn-outline-secondary w-100">
+                    <i class="bi bi-sliders me-1"></i> Modules ON/OFF
+                </a>
+                {% endif %}
+            </div>
+        </aside>
+
+        <!-- Main Area -->
+        <div class="flex-grow-1 d-flex flex-column" style="min-width: 0;">
+            <header class="top-navbar px-4 d-flex align-items-center justify-content-between">
+                <span class="fw-semibold small" style="color: var(--sigma-burgundy);">Sigma HRMS</span>
+                <div class="d-flex align-items-center gap-3">
+                    <form method="post" action="{% url 'attendance:clock_toggle' %}" class="m-0">
+                        {% csrf_token %}
+                        <button type="submit"
+                            class="btn btn-sm rounded-pill px-3 py-1 fw-semibold border-0 d-flex align-items-center gap-2"
+                            title="{% if is_clocked_in %}Click to Clock Out{% else %}Click to Clock In{% endif %}"
+                            style="{% if is_clocked_in %}background-color: #fef3c7; color: #b45309;{% else %}background-color: #dcfce7; color: #15803d;{% endif %} font-size: 0.84rem;">
+                            <i
+                                class="bi {% if is_clocked_in %}bi-box-arrow-right{% else %}bi-box-arrow-in-right{% endif %}"></i>
+                            <span id="live-timer">00:00:00</span>
+                        </button>
+                    </form>
+
+                    {% if is_admin %}
+                    <a href="/admin/" target="_blank" class="icon-circle" title="System Settings"><i
+                            class="bi bi-gear-fill"></i></a>
+                    {% endif %}
+                    <button class="icon-circle" title="Notifications"><i class="bi bi-bell-fill"></i></button>
+
+                    <div class="dropdown">
+                        <button class="btn btn-sm d-flex align-items-center gap-2 border-0" data-bs-toggle="dropdown">
+                            <div class="rounded-circle text-white d-flex align-items-center justify-content-center fw-bold"
+                                style="width:34px;height:34px;background:var(--sigma-gradient);">
+                                {{ request.user.username|slice:":1"|upper }}
+                            </div>
+                            <div class="text-start lh-1">
+                                <div class="fw-semibold small text-dark">{{ request.user.get_full_name|default:request.user.username }}</div>
+                                <small class="text-muted" style="font-size: 0.72rem;">{{ user_role|title }}</small>
+                            </div>
+                            <i class="bi bi-chevron-down small text-muted"></i>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                            {% if current_employee %}
+                            <li><a class="dropdown-item small"
+                                    href="{% url 'employees:detail' current_employee.pk %}">My Profile</a></li>
+                            {% endif %}
+                            {% if is_admin %}
+                            <li><a class="dropdown-item small" href="/admin/">Admin Panel</a></li>
+                            {% endif %}
+                            <li><a class="dropdown-item small" href="{% url 'change_password' %}"><i
+                                        class="bi bi-key me-1"></i> Change Password</a></li>
+                            <li>
+                                <hr class="dropdown-divider">
+                            </li>
+                            <li>
+                                <form method="post" action="{% url 'logout' %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="dropdown-item small text-danger">Logout</button>
+                                </form>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </header>
+
+            <main class="p-4 flex-grow-1">
+                {% if messages %}
+                {% for message in messages %}
+                <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show py-2 small">
+                    {{ message }}
+                    <button type="button" class="btn-close btn-sm" data-bs-dismiss="alert"></button>
+                </div>
+                {% endfor %}
+                {% endif %}
+                {% block content %}{% endblock %}
+            </main>
+        </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        (function () {
+            let elapsed = Number("{{ worked_seconds_today|default:0 }}") || 0;
+            const isClockedIn = "{{ is_clocked_in|yesno:'true,false' }}" === "true";
+            const timerEl = document.getElementById("live-timer");
+            function formatTime(secs) {
+                const h = String(Math.floor(secs / 3600)).padStart(2, "0");
+                const m = String(Math.floor((secs % 3600) / 60)).padStart(2, "0");
+                const s = String(secs % 60).padStart(2, "0");
+                return `${h}:${m}:${s}`;
+            }
+            if (timerEl) {
+                timerEl.textContent = formatTime(elapsed);
+                if (isClockedIn) {
+                    setInterval(() => { elapsed += 1; timerEl.textContent = formatTime(elapsed); }, 1000);
+                }
+            }
+        })();
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,51 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="text-muted small">HRMS &rsaquo; Leave &rsaquo; <strong class="text-dark">My Leave Requests</strong></div>
+    <button class="btn btn-sm btn-sigma px-3" data-bs-toggle="modal" data-bs-target="#myLeaveModal"><i class="bi bi-plus-lg me-1"></i> Apply Leave</button>
+</div>
+<div class="card border-0 shadow-sm p-3">
+    <table class="table table-hover align-middle small">
+        <thead class="table-light"><tr><th>Leave Type</th><th>Start Date</th><th>End Date</th><th>Days</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody>
+            {% for r in requests %}
+            <tr>
+                <td><span class="badge" style="background:{{ r.leave_type.color }};">{{ r.leave_type.name }}</span></td>
+                <td>{{ r.start_date }}</td>
+                <td>{{ r.end_date }}</td>
+                <td>{{ r.requested_days }}</td>
+                <td><span class="badge {% if r.status == 'APPROVED' %}bg-success{% elif r.status == 'REJECTED' or r.status == 'CANCELED' %}bg-danger{% else %}bg-warning text-dark{% endif %}">{{ r.get_status_display }}</span></td>
+                <td>
+                    {% if r.status == 'REQUESTED' %}
+                    <form method="post" class="d-inline">{% csrf_token %}<input type="hidden" name="pk" value="{{ r.pk }}">
+                        <button name="action" value="CANCELED" class="btn btn-sm btn-outline-danger py-0 px-2">Cancel</button>
+                    </form>
+                    {% endif %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="6" class="text-center text-muted py-4">You have not submitted any leave requests yet.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="modal fade" id="myLeaveModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form method="post" class="modal-content">
+            {% csrf_token %}<input type="hidden" name="action" value="create">
+            <div class="modal-header"><h6 class="modal-title fw-bold">Apply for Leave</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <div class="mb-2"><label class="form-label small">Leave Type</label><select name="leave_type" class="form-select">{% for lt in leave_types %}<option value="{{ lt.id }}">{{ lt.name }} ({{ lt.get_payment_type_display }})</option>{% endfor %}</select></div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6"><label class="form-label small">Start Date</label><input type="date" name="start_date" class="form-control" required></div>
+                    <div class="col-6"><label class="form-label small">End Date</label><input type="date" name="end_date" class="form-control" required></div>
+                </div>
+                <div class="mb-2"><label class="form-label small">Day Breakdown</label><select name="breakdown" class="form-select"><option value="FULL">Full Day</option><option value="FIRST_HALF">First Half (0.5)</option><option value="SECOND_HALF">Second Half (0.5)</option></select></div>
+                <div class="mb-2"><label class="form-label small">Reason</label><textarea name="description" class="form-control" rows="2"></textarea></div>
+            </div>
+            <div class="modal-footer"><button type="submit" class="btn btn-sigma btn-sm">Submit</button></div>
+        </form>
+    </div>
+</div>
+{% endblock %}

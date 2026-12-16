@@ -1,0 +1,33 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<div class="text-muted small mb-3">HRMS &rsaquo; Attendance &rsaquo; <strong class="text-dark">Late Arrival &amp; Early Departure</strong></div>
+<div class="card border-0 shadow-sm p-3">
+    <h6 class="fw-bold mb-3">Late Arrival &amp; Early Departure</h6>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle small mb-0">
+            <thead class="table-light"><tr><th>Employee</th><th>Type</th><th>Attendance Date</th><th>Check-In</th><th>Check-Out</th><th>Duration</th>{% if is_admin %}<th class="text-end">Actions</th>{% endif %}</tr></thead>
+            <tbody>
+                {% for r in records %}
+                <tr>
+                    <td class="fw-semibold">{{ r.employee.full_name }} ({{ r.employee.employee_id }})</td>
+                    <td><span class="badge {% if r.record_type == 'LATE_COME' %}bg-warning text-dark{% else %}bg-danger{% endif %}">{{ r.get_record_type_display }}</span></td>
+                    <td>{{ r.attendance.attendance_date }}</td>
+                    <td>{{ r.attendance.clock_in|date:"H:i:s"|default:"—" }}</td>
+                    <td>{{ r.attendance.clock_out|date:"H:i:s"|default:"—" }}</td>
+                    <td>{{ r.minutes }} mins</td>
+                    {% if is_admin %}
+                    <td class="text-end">
+                        <form method="post" class="d-inline">{% csrf_token %}<input type="hidden" name="pk" value="{{ r.pk }}">
+                            <button class="btn btn-sm btn-danger py-0 px-2"><i class="bi bi-trash"></i></button>
+                        </form>
+                    </td>
+                    {% endif %}
+                </tr>
+                {% empty %}
+                <tr><td colspan="7" class="text-center text-muted py-4">No late arrivals or early departures recorded.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
